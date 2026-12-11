@@ -4,7 +4,8 @@ import { Hydrated } from "@/components/hydrated";
 import { Download, LogOut, Mail, RotateCcw, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSync } from "@/components/cloud-sync";
-import { Button, Card, Input, PageHeader } from "@/components/ui";
+import { Button, Card, ConfirmButton, Input, PageHeader } from "@/components/ui";
+import { notify } from "@/lib/notify";
 import { ALL_DOMAINS, DOMAIN_LABEL, WEIGHT_LABEL } from "@/lib/domains";
 import { applicationsToCsv, downloadText } from "@/lib/csv";
 import { useScores } from "@/lib/hooks";
@@ -36,11 +37,10 @@ function ProfilePage() {
     try {
       const data = JSON.parse(await f.text());
       if (!data || typeof data !== "object" || !data.decisions || !data.applications) throw new Error("format");
-      if (!confirm("Remplacer vos données actuelles par celles de la sauvegarde ?")) return;
       s.hydrateUserData({ decisions: data.decisions, applications: data.applications, profile: data.profile ?? s.profile, weights: data.weights ?? s.weights });
-      alert("Sauvegarde importée.");
+      notify("Sauvegarde importée : vos données ont été remplacées.");
     } catch {
-      alert("Fichier invalide : ce n'est pas une sauvegarde Engineering Match.");
+      notify("Fichier invalide : ce n'est pas une sauvegarde Engineering Match.");
     }
   };
 
@@ -150,7 +150,7 @@ function ProfilePage() {
                 <Download className="size-4" /> Sauvegarde JSON
               </Button>
               <Button variant="secondary" onClick={() => fileRef.current?.click()}>
-                <Upload className="size-4" /> Importer
+                <Upload className="size-4" /> Importer (remplace)
               </Button>
               <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])} />
             </div>
@@ -160,12 +160,12 @@ function ProfilePage() {
                 candidatures sont conservés.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => confirm("Revoir les écoles écartées ?") && s.resetDecisions("dislikes")}>
+                <ConfirmButton variant="outline" confirmLabel="Confirmer : revoir les écartées" onConfirm={() => { s.resetDecisions("dislikes"); notify("Les écoles écartées réapparaissent dans Découvrir."); }}>
                   Revoir les écoles écartées
-                </Button>
-                <Button variant="danger" onClick={() => confirm("Réinitialiser toutes les décisions de swipe ? (favoris conservés)") && s.resetDecisions("all")}>
+                </ConfirmButton>
+                <ConfirmButton variant="danger" confirmLabel="Confirmer la réinitialisation" onConfirm={() => { s.resetDecisions("all"); notify("Swipe réinitialisé (favoris conservés)."); }}>
                   Réinitialiser le swipe
-                </Button>
+                </ConfirmButton>
               </div>
             </div>
           </div>

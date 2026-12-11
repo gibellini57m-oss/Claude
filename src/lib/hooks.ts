@@ -11,8 +11,13 @@ export function useHydrated() {
   const [h, setH] = useState(false);
   useEffect(() => {
     const done = () => setH(true);
-    if (useApp.persist.hasHydrated()) done();
-    return useApp.persist.onFinishHydration(done);
+    // `persist` peut être absent si le stockage local est indisponible.
+    const p = useApp.persist;
+    if (!p || p.hasHydrated()) {
+      done();
+      return;
+    }
+    return p.onFinishHydration(done);
   }, []);
   return h;
 }

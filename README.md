@@ -15,6 +15,10 @@ npm run dev          # http://localhost:3000
 npm run build && npm start
 ```
 
+### Version autonome (un seul fichier HTML)
+
+`npm run build:standalone` produit `dist/engineering-match.html` : toute l'application dans un fichier, sans serveur. Les pages sont accessibles par ancre (`#explorer`, `#favoris`, `#ecole-<id>`, `#suivi-<id>`…). Les modules `next/link` et `next/navigation` sont remplacés au moment du build par `standalone/shims`. Ce fichier sert aussi à publier l'application comme page de test.
+
 ### Sur téléphone
 
 **Même réseau Wi-Fi que l'ordinateur :**

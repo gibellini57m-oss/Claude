@@ -37,6 +37,37 @@ export function Button({
   return <button className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }
 
+/** Bouton à confirmation intégrée (deux clics) — remplace confirm(), bloqué dans les pages intégrées. */
+export function ConfirmButton({
+  onConfirm,
+  confirmLabel = "Confirmer ?",
+  children,
+  ...props
+}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> &
+  VariantProps<typeof buttonVariants> & { onConfirm: () => void; confirmLabel?: React.ReactNode }) {
+  const [armed, setArmed] = React.useState(false);
+  React.useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return (
+    <Button
+      {...props}
+      variant={armed ? "danger" : props.variant}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (armed) {
+          setArmed(false);
+          onConfirm();
+        } else setArmed(true);
+      }}
+    >
+      {armed ? confirmLabel : children}
+    </Button>
+  );
+}
+
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("rounded-2xl border border-border bg-surface", className)} {...props} />;
 }

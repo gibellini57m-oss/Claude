@@ -1,5 +1,6 @@
 import { getSchool } from "@/data";
 import { APP_STATUS_LABEL } from "./domains";
+import { notify } from "./notify";
 import type { CompatibilityScore } from "./scoring";
 import type { Application } from "./types";
 
@@ -51,7 +52,25 @@ export function applicationsToCsv(apps: Application[], scores: Record<string, Co
   return "﻿" + [header.map(esc), ...rows].map((r) => r.join(";")).join("\n");
 }
 
-export function downloadText(filename: string, text: string, mime = "text/csv;charset=utf-8") {
+/** Télécharge un fichier ; dans une page intégrée (iframe, où les téléchargements sont
+ *  bloqués), copie le contenu dans le presse-papiers à la place. */
+export async function downloadText(filename: string, text: string, mime = "text/csv;charset=utf-8") {
+  const embedded = (() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+  if (embedded) {
+    try {
+      await navigator.clipboard.writeText(text);
+      notify(`Contenu de ${filename} copié dans le presse-papiers (collez-le dans un tableur ou un fichier texte).`);
+    } catch {
+      notify("Copie impossible dans ce contexte.");
+    }
+    return;
+  }
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -59,4 +78,5 @@ export function downloadText(filename: string, text: string, mime = "text/csv;ch
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+  notify(`${filename} téléchargé.`);
 }

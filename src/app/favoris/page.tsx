@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { StatusSelect } from "@/components/application-editor";
 import { SchoolTile } from "@/components/school-tile";
-import { Button, EmptyState, PageHeader, buttonVariants } from "@/components/ui";
+import { Button, ConfirmButton, EmptyState, PageHeader, buttonVariants } from "@/components/ui";
 import { ALL_SCHOOLS, getSchool } from "@/data";
 import { APP_STATUS_LABEL, STATUS_ORDER } from "@/lib/domains";
 import { applicationsToCsv, downloadText } from "@/lib/csv";
@@ -86,16 +86,16 @@ function FavoritesPage() {
                     <Link href={`/candidatures?ecole=${a.schoolId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
                       Suivi
                     </Link>
-                    <button
+                    <ConfirmButton
                       aria-label="Retirer des favoris"
-                      className="rounded-lg p-2 text-muted hover:bg-rose-500/10 hover:text-rose-400"
-                      onClick={() => {
-                        if (confirm(`Retirer « ${school.shortName} » des favoris ? Les notes et la checklist de cette candidature seront supprimées.`))
-                          removeApplication(a.schoolId);
-                      }}
+                      title="Retirer des favoris (supprime notes et checklist)"
+                      variant="ghost"
+                      size="sm"
+                      confirmLabel="Retirer ?"
+                      onConfirm={() => removeApplication(a.schoolId)}
                     >
                       <Trash2 className="size-4" />
-                    </button>
+                    </ConfirmButton>
                   </div>
                 }
               />

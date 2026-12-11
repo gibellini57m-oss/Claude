@@ -8,6 +8,7 @@ import { useHydrated } from "@/lib/hooks";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { CloudSync } from "./cloud-sync";
+import { Toaster } from "./toaster";
 
 const NAV = [
   { href: "/", label: "Découvrir", icon: Layers },
@@ -86,6 +87,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+
+      <Toaster />
 
       {/* Barre inférieure — mobile */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
