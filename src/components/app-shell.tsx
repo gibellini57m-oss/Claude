@@ -83,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="min-w-0 flex-1 pb-24 lg:pb-0">
         <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-          {hydrated ? children : <div className="h-[60vh] animate-pulse rounded-2xl bg-surface" />}
+          {children}
         </div>
       </main>
 

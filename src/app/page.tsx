@@ -1,11 +1,12 @@
 "use client";
 
+import { Hydrated } from "@/components/hydrated";
 import { useMemo, useState } from "react";
 import { SwipeDeck } from "@/components/swipe-deck";
 import { useSchools, useScores } from "@/lib/hooks";
 import { useApp } from "@/lib/store";
 
-export default function DiscoverPage() {
+function DiscoverPage() {
   const schools = useSchools();
   const scores = useScores();
   const decisions = useApp((s) => s.decisions);
@@ -53,5 +54,13 @@ export default function DiscoverPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Hydrated>
+      <DiscoverPage />
+    </Hydrated>
   );
 }

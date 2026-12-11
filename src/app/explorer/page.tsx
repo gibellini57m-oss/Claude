@@ -1,5 +1,6 @@
 "use client";
 
+import { Hydrated } from "@/components/hydrated";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SchoolTile } from "@/components/school-tile";
@@ -56,7 +57,7 @@ function check(known: boolean | null, includeUnknown: boolean) {
   return known === null ? includeUnknown : known;
 }
 
-export default function ExplorerPage() {
+function ExplorerPage() {
   const schools = useSchools();
   const scores = useScores();
   const [f, setF] = useState<Filters>(EMPTY);
@@ -229,5 +230,13 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-[var(--accent)]" />
       {label}
     </label>
+  );
+}
+
+export default function Page() {
+  return (
+    <Hydrated>
+      <ExplorerPage />
+    </Hydrated>
   );
 }

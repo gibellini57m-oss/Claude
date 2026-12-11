@@ -4,6 +4,7 @@ import { AlertTriangle, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, C
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { Hydrated } from "@/components/hydrated";
 import { ApplicationEditor } from "@/components/application-editor";
 import { SchoolLogo } from "@/components/school-bits";
 import { Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
@@ -38,7 +39,9 @@ function relDays(d: number) {
 export default function ApplicationsPage() {
   return (
     <Suspense>
-      <ApplicationsInner />
+      <Hydrated>
+        <ApplicationsInner />
+      </Hydrated>
     </Suspense>
   );
 }

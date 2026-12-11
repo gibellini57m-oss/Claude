@@ -1,5 +1,6 @@
 "use client";
 
+import { Hydrated } from "@/components/hydrated";
 import { Columns3, Download, Heart, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -14,7 +15,7 @@ import { useApp } from "@/lib/store";
 import type { ApplicationStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export default function FavoritesPage() {
+function FavoritesPage() {
   const applications = useApp((s) => s.applications);
   const compare = useApp((s) => s.compare);
   const removeApplication = useApp((s) => s.removeApplication);
@@ -125,5 +126,13 @@ function TabBtn({ active, children, onClick }: { active: boolean; children: Reac
     >
       {children}
     </button>
+  );
+}
+
+export default function Page() {
+  return (
+    <Hydrated>
+      <FavoritesPage />
+    </Hydrated>
   );
 }

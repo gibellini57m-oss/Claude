@@ -1,5 +1,6 @@
 "use client";
 
+import { Hydrated } from "@/components/hydrated";
 import { Columns3, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { DemoBadge, ScoreRing, SchoolLogo, StatusBadge, butAdmissionSummary, schoolReliability } from "@/components/school-bits";
@@ -22,7 +23,7 @@ interface Row {
   get: (s: School) => string;
 }
 
-export default function ComparatorPage() {
+function ComparatorPage() {
   const compare = useApp((s) => s.compare);
   const toggle = useApp((s) => s.toggleCompare);
   const clear = useApp((s) => s.clearCompare);
@@ -148,5 +149,13 @@ export default function ComparatorPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Hydrated>
+      <ComparatorPage />
+    </Hydrated>
   );
 }

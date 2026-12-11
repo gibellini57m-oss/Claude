@@ -1,5 +1,6 @@
 "use client";
 
+import { Hydrated } from "@/components/hydrated";
 import { Download, LogOut, Mail, RotateCcw, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSync } from "@/components/cloud-sync";
@@ -12,7 +13,7 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { DomainTag, ScoreWeights, StudentProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export default function ProfilePage() {
+function ProfilePage() {
   const s = useApp();
   const scores = useScores();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -223,5 +224,13 @@ function AccountCard() {
         </form>
       )}
     </Card>
+  );
+}
+
+export default function Page() {
+  return (
+    <Hydrated>
+      <ProfilePage />
+    </Hydrated>
   );
 }
