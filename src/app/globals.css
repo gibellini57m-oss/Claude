@@ -2,26 +2,46 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+  Direction (unslop) — Engineering Match
+  Produit   : trier des écoles d'ingénieurs et préparer ses candidatures après un BUT Mesures Physiques
+  Caractère : rigoureux, calme, curieux
+  Univers   : paillasse de mesure la nuit, cadrans, règles graduées, voyant ambre d'instrument
+  Moment    : le score lu sur un cadran gradué
+  Signature : la petite échelle graduée
+*/
+
 :root {
-  --bg: #f6f7fb;
+  /* Gamme « ink », clair */
+  --bg: #f5f7fa;
   --surface: #ffffff;
-  --surface-2: #eef1f7;
-  --border: #dde2ec;
-  --text: #0b1020;
-  --muted: #5b6478;
-  --accent: #6366f1;
-  --accent-2: #22d3ee;
+  --surface-2: #eceff4;
+  --border: rgb(17 24 39 / 0.09);
+  --text: #111827;
+  --text-2: #4b5565;
+  --muted: #6b7487;
+  /* Accent unique : voyant ambre (assombri sur fond clair pour le contraste) */
+  --accent: #a15c07;
+  --accent-ink: #ffffff;
+  --accent-2: var(--accent);
+  --positive: #16a34a;
+  --negative: #dc2626;
 }
 
 .dark {
-  --bg: #070b16;
-  --surface: #0e1424;
-  --surface-2: #151d31;
-  --border: #212b42;
-  --text: #e8ecf6;
-  --muted: #8a94ad;
-  --accent: #818cf8;
-  --accent-2: #22d3ee;
+  /* Gamme « ink », sombre — bleu nuit */
+  --bg: #0b0d14;
+  --surface: #11141c;
+  --surface-2: #1a1e28;
+  --border: rgb(238 240 245 / 0.08);
+  --text: #eef0f5;
+  --text-2: #a3a9b8;
+  --muted: #7a8296;
+  --accent: #e8a33d;
+  --accent-ink: #1a1206;
+  --accent-2: var(--accent);
+  --positive: #4cc38a;
+  --negative: #e5484d;
 }
 
 @theme inline {
@@ -30,10 +50,16 @@
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
   --color-text: var(--text);
+  --color-text-2: var(--text-2);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-2: var(--accent-2);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --font-sans: var(--font-plex), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,
@@ -52,7 +78,12 @@ body {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent) 35%, transparent);
+  background: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -64,7 +95,15 @@ body {
   border-radius: 8px;
 }
 
-.bg-grid {
-  background-image: radial-gradient(color-mix(in oklab, var(--accent) 12%, transparent) 1px, transparent 1px);
-  background-size: 22px 22px;
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

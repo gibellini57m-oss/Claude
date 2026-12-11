@@ -84,13 +84,13 @@ export function CloudSync() {
   const { state, error } = useSync();
   const map = {
     local: { icon: <HardDrive className="size-4" />, text: "Sauvegarde locale", cls: "text-muted" },
-    signed_out: { icon: <CloudOff className="size-4" />, text: "Non connecté · local", cls: "text-amber-700 dark:text-amber-400" },
-    syncing: { icon: <Loader2 className="size-4 animate-spin" />, text: "Synchronisation…", cls: "text-sky-700 dark:text-sky-400" },
-    synced: { icon: <Cloud className="size-4" />, text: "Sauvegardé dans le cloud", cls: "text-emerald-700 dark:text-emerald-400" },
-    error: { icon: <CloudOff className="size-4" />, text: "Erreur de synchro", cls: "text-rose-700 dark:text-rose-400" },
+    signed_out: { icon: <CloudOff className="size-4" />, text: "Non connecté · local", cls: "text-text-2" },
+    syncing: { icon: <Loader2 className="size-4 animate-spin" />, text: "Synchronisation…", cls: "text-text-2" },
+    synced: { icon: <Cloud className="size-4" />, text: "Sauvegardé dans le cloud", cls: "text-text-2" },
+    error: { icon: <CloudOff className="size-4" />, text: "Erreur de synchro", cls: "text-negative" },
   }[state];
   return (
-    <div className={`flex items-center gap-2 rounded-xl bg-surface-2/60 px-3 py-2 text-xs ${map.cls}`} title={error}>
+    <div className={`flex h-8 items-center gap-2 px-3 text-xs ${map.cls}`} title={error}>
       {map.icon}
       {map.text}
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, Columns3, Compass, Heart, Layers, Moon, Sun, UserRound } from "lucide-react";
+import { CalendarCheck, Columns3, Compass, Gauge, Heart, Layers, Moon, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -40,14 +40,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       {/* Barre latérale — ordinateur */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface/60 px-4 py-6 backdrop-blur lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface px-4 py-6 lg:flex">
         <Link href="/" className="mb-8 flex items-center gap-3 px-2">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-2 font-black text-white">
-            EM
+          <div className="flex size-8 items-center justify-center rounded-lg border border-border bg-surface-2 text-accent">
+            <Gauge className="size-[18px]" strokeWidth={1.5} />
           </div>
           <div>
-            <div className="text-sm font-semibold leading-tight">Engineering Match</div>
-            <div className="text-[11px] text-muted">Rentrée 2027</div>
+            <div className="text-[15px] font-medium leading-tight">Engineering Match</div>
+            <div className="mt-1 font-mono text-xs text-muted">rentrée 2027</div>
           </div>
         </Link>
         <nav className="flex flex-1 flex-col gap-1">
@@ -59,13 +59,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
                 className={cn(
-                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
-                  active ? "bg-accent/15 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
+                  "group flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150 ease-out",
+                  active ? "bg-surface-2 text-text shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]" : "text-text-2 hover:bg-surface-2 hover:text-text",
                 )}
               >
-                <Icon className={cn("size-4.5", active && "text-accent")} />
+                <Icon className={cn("size-[18px]", active ? "text-text" : "text-muted")} strokeWidth={1.5} />
                 <span className="flex-1">{label}</span>
-                {n > 0 && <span className="rounded-full bg-surface-2 px-2 text-[11px] text-muted">{n}</span>}
+                {n > 0 && <span className="tabular font-mono text-xs text-muted">{n}</span>}
               </Link>
             );
           })}
@@ -74,9 +74,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {hydrated && <CloudSync />}
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text"
+            className="flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm text-text-2 transition-colors duration-150 ease-out hover:bg-surface-2 hover:text-text"
           >
-            {theme === "dark" ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
+            {theme === "dark" ? <Sun className="size-[18px] text-muted" strokeWidth={1.5} /> : <Moon className="size-[18px] text-muted" strokeWidth={1.5} />}
             Thème {theme === "dark" ? "clair" : "sombre"}
           </button>
         </div>
@@ -91,18 +91,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Toaster />
 
       {/* Barre inférieure — mobile */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         <div className="grid grid-cols-6">
           {NAV.map(({ href, label, short, icon: Icon }) => {
             const active = isActive(path, href);
             const n = hydrated ? badge(href) : 0;
             return (
-              <Link key={href} href={href} className={cn("relative flex flex-col items-center gap-1 py-2.5 text-[10px]", active ? "text-accent" : "text-muted")}>
-                <Icon className="size-5" />
+              <Link key={href} href={href} className={cn("relative flex flex-col items-center gap-1 py-2 text-[11px]", active ? "text-text" : "text-muted")}>
+                <Icon className={cn("size-5", active && "text-accent")} strokeWidth={1.5} />
                 <span className="truncate">{short ?? label}</span>
-                {n > 0 && (
-                  <span className="absolute right-[22%] top-1.5 rounded-full bg-accent px-1.5 text-[9px] font-semibold text-white">{n}</span>
-                )}
+                {n > 0 && <span className="tabular absolute right-[24%] top-1 font-mono text-[11px] text-muted">{n}</span>}
               </Link>
             );
           })}

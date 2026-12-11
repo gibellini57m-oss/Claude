@@ -34,8 +34,8 @@ function DiscoverPage() {
   return (
     <div>
       <div className="mb-4 flex items-baseline justify-between gap-3 lg:mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Découvrir</h1>
-        <p className="text-xs text-muted sm:text-sm">
+        <h1 className="text-[28px] font-medium leading-tight sm:text-3xl">Découvrir</h1>
+        <p className="tabular font-mono text-xs text-muted">
           {queue.length} à découvrir · {seen} traitée{seen > 1 ? "s" : ""}
         </p>
       </div>
