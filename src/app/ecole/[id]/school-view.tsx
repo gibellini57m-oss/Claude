@@ -80,7 +80,7 @@ export function SchoolView({ id }: { id: string }) {
               <StatusBadge status={schoolReliability(school)} />
               {school.parentInstitution && <Badge>{school.parentInstitution}</Badge>}
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{school.name}</h1>
+            <h1 className="text-balance text-2xl font-medium sm:text-3xl">{school.name}</h1>
             <p className="mt-1 text-sm text-muted">
               {school.city} · {school.region} · {school.country} · fiche revue le {formatDate(school.lastReviewed)}
             </p>
@@ -136,7 +136,7 @@ export function SchoolView({ id }: { id: string }) {
 
         <Section id="formations" title="Formations">
           <div className="border-b border-border/60 py-3">
-            <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Spécialités d&apos;ingénieur</div>
+            <div className="mb-2 text-sm font-medium text-text-2">Spécialités d&apos;ingénieur</div>
             {school.specialties.length ? (
               <div className="grid gap-3 md:grid-cols-2">
                 {school.specialties.map((sp) => (
@@ -244,7 +244,7 @@ export function SchoolView({ id }: { id: string }) {
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <Card id={id} className="scroll-mt-16 p-5 sm:p-6">
-      <h2 className="mb-2 text-lg font-semibold">{title}</h2>
+      <h2 className="mb-2 text-lg font-medium">{title}</h2>
       {children}
     </Card>
   );

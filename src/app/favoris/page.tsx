@@ -60,7 +60,7 @@ function FavoritesPage() {
         </p>
       )}
 
-      <div className="scrollbar-thin -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="scrollbar-thin -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:flex-wrap sm:overflow-visible">
         <TabBtn active={tab === "tous"} onClick={() => setTab("tous")}>
           Tous · {apps.length}
         </TabBtn>
@@ -122,7 +122,7 @@ function TabBtn({ active, children, onClick }: { active: boolean; children: Reac
   return (
     <button
       onClick={onClick}
-      className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors", active ? "bg-accent text-white" : "bg-surface-2 text-muted hover:text-text")}
+      className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors", active ? "bg-accent text-accent-ink" : "bg-surface-2 text-text-2 hover:text-text")}
     >
       {children}
     </button>

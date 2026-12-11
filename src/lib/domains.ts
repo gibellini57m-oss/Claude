@@ -90,15 +90,15 @@ export const APP_STATUS_LABEL: Record<ApplicationStatus, string> = {
 };
 
 export const APP_STATUS_COLOR: Record<ApplicationStatus, string> = {
-  favori: "bg-pink-500/15 text-pink-700 dark:text-pink-400 ring-pink-500/30",
-  prioritaire: "bg-amber-500/15 text-amber-700 dark:text-amber-400 ring-amber-500/30",
-  a_etudier: "bg-sky-500/15 text-sky-700 dark:text-sky-400 ring-sky-500/30",
-  a_contacter: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 ring-cyan-500/30",
-  a_preparer: "bg-violet-500/15 text-violet-700 dark:text-violet-400 ring-violet-500/30",
-  envoyee: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 ring-indigo-500/30",
-  entretien: "bg-orange-500/15 text-orange-700 dark:text-orange-400 ring-orange-500/30",
-  admis: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 ring-emerald-500/30",
-  refuse: "bg-zinc-500/15 text-zinc-700 dark:text-zinc-400 ring-zinc-500/30",
+  favori: "",
+  a_etudier: "",
+  a_contacter: "",
+  prioritaire: "border-accent/40 bg-accent/10 text-accent",
+  a_preparer: "border-accent/40 bg-accent/10 text-accent",
+  envoyee: "border-text-2/40 text-text",
+  entretien: "border-text-2/40 text-text",
+  admis: "border-positive/40 bg-positive/10 text-positive",
+  refuse: "text-muted",
 };
 
 export const DEFAULT_CHECKLIST = [

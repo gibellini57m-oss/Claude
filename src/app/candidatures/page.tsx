@@ -18,10 +18,10 @@ import { useApp } from "@/lib/store";
 import { cn, formatDate } from "@/lib/utils";
 
 const URG_STYLE: Record<Urgency, string> = {
-  past: "bg-zinc-500/15 text-zinc-700 dark:text-zinc-400 ring-zinc-500/30",
-  urgent: "bg-rose-500/15 text-rose-700 dark:text-rose-400 ring-rose-500/30",
-  soon: "bg-amber-500/15 text-amber-700 dark:text-amber-400 ring-amber-500/30",
-  later: "bg-sky-500/15 text-sky-700 dark:text-sky-400 ring-sky-500/30",
+  past: "text-muted",
+  urgent: "border-negative/40 bg-negative/10 text-negative",
+  soon: "border-accent/40 bg-accent/10 text-accent",
+  later: "text-text-2",
 };
 const KIND_LABEL: Record<DeadlineEvent["kind"], string> = {
   ouverture: "Ouverture",
@@ -100,8 +100,8 @@ function ApplicationsInner() {
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-        <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-3">
           {apps.map((a) => {
             const school = getSchool(a.schoolId)!;
             const open = openId === a.schoolId;
@@ -114,7 +114,7 @@ function ApplicationsInner() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{school.name}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <Badge className={cn("ring-1", APP_STATUS_COLOR[a.status])}>{APP_STATUS_LABEL[a.status]}</Badge>
+                      <Badge className={APP_STATUS_COLOR[a.status]}>{APP_STATUS_LABEL[a.status]}</Badge>
                       <span>Checklist {done}/{a.checklist.length}</span>
                       {next && (
                         <span className="inline-flex items-center gap-1">
@@ -140,7 +140,7 @@ function ApplicationsInner() {
           })}
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <MonthCalendar events={events} />
           <Card className="p-4">
             <h3 className="mb-3 font-medium">Toutes les échéances</h3>
@@ -148,13 +148,13 @@ function ApplicationsInner() {
               <ul className="space-y-2" data-testid="deadline-list">
                 {events.map((e, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm">
-                    <Badge className={cn("mt-0.5 w-20 justify-center ring-1", URG_STYLE[urgency(e.days)])}>{relDays(e.days)}</Badge>
+                    <Badge className={cn("mt-0.5 w-20 shrink-0 justify-center tabular", URG_STYLE[urgency(e.days)])}>{relDays(e.days)}</Badge>
                     <div className="min-w-0">
                       <div className="truncate">
                         {KIND_LABEL[e.kind]} · <strong>{e.schoolName}</strong>
                       </div>
                       <div className="text-xs text-muted">
-                        {formatDate(e.date)} · {e.origin === "perso" ? "saisie personnelle" : `fiche ${e.academicYear} (${STATUS_LABEL[e.status as keyof typeof STATUS_LABEL]})`}
+                        {formatDate(e.date)} · {e.origin === "perso" ? "saisie personnelle" : `fiche ${e.academicYear} · ${STATUS_LABEL[e.status as keyof typeof STATUS_LABEL].toLowerCase()}`}
                       </div>
                     </div>
                   </li>
@@ -209,9 +209,9 @@ function MonthCalendar({ events }: { events: DeadlineEvent[] }) {
               key={i}
               title={evs.map((e) => `${KIND_LABEL[e.kind]} · ${e.schoolName}`).join("\n")}
               className={cn(
-                "flex aspect-square flex-col items-center justify-center rounded-lg text-xs",
-                key === today && "ring-1 ring-accent",
-                worst ? cn("font-semibold ring-1", URG_STYLE[worst]) : "text-text",
+                "tabular flex h-10 flex-col items-center justify-center rounded-lg text-xs",
+                key === today && "ring-1 ring-accent/60",
+                worst ? cn("font-medium", URG_STYLE[worst]) : "text-text",
               )}
             >
               {d}
@@ -220,7 +220,7 @@ function MonthCalendar({ events }: { events: DeadlineEvent[] }) {
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
+      <div className="mt-3 flex flex-wrap gap-2 text-xs">
         <Badge className={URG_STYLE.urgent}>≤ 7 jours</Badge>
         <Badge className={URG_STYLE.soon}>≤ 30 jours</Badge>
         <Badge className={URG_STYLE.later}>plus tard</Badge>

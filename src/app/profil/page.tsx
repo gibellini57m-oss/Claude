@@ -50,7 +50,7 @@ function ProfilePage() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5">
-          <h2 className="mb-4 font-semibold">Mon profil étudiant</h2>
+          <h2 className="mb-4 font-medium">Mon profil étudiant</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {(
               [
@@ -62,7 +62,7 @@ function ProfilePage() {
                 ["mobility", "Mobilité"],
               ] as [keyof StudentProfile, string][]
             ).map(([k, l]) => (
-              <label key={k} className="text-xs font-medium text-muted">
+              <label key={k} className={cn("text-xs font-medium text-muted", (k === "formation" || k === "admission") && "sm:col-span-2")}>
                 {l}
                 <Input className="mt-1.5" value={s.profile[k] as string} onChange={(e) => s.setProfile({ [k]: e.target.value })} />
               </label>
@@ -76,7 +76,7 @@ function ProfilePage() {
 
         <Card className="p-5">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-semibold">Pondérations du score</h2>
+            <h2 className="font-medium">Pondérations du score</h2>
             <Button variant="ghost" size="sm" onClick={s.resetWeights}>
               <RotateCcw className="size-3.5" /> Par défaut
             </Button>
@@ -104,7 +104,7 @@ function ProfilePage() {
         </Card>
 
         <Card className="p-5 xl:col-span-2">
-          <h2 className="mb-1 font-semibold">Domaines d&apos;intérêt</h2>
+          <h2 className="mb-1 font-medium">Domaines d&apos;intérêt</h2>
           <p className="mb-4 text-xs text-muted">Priorité 1 compte pleinement, priorité 2 compte à 60 %.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {ALL_DOMAINS.map((d) => {
@@ -132,7 +132,7 @@ function ProfilePage() {
         <AccountCard />
 
         <Card className="p-5">
-          <h2 className="mb-4 font-semibold">Données & affichage</h2>
+          <h2 className="mb-4 font-medium">Données & affichage</h2>
           <div className="space-y-3 text-sm">
             <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-surface-2/60 px-3 py-2.5">
               Afficher les écoles de démonstration (fictives)
@@ -183,7 +183,7 @@ function AccountCard() {
   if (!supabaseConfigured)
     return (
       <Card className="p-5">
-        <h2 className="mb-2 font-semibold">Compte & synchronisation</h2>
+        <h2 className="mb-2 font-medium">Compte & synchronisation</h2>
         <p className="text-sm text-muted">
           <strong className="text-text">Mode local actif.</strong> Vos décisions, favoris et candidatures sont enregistrés dans ce navigateur et
           survivent à la fermeture de l&apos;application. Pour la connexion et la synchronisation multi-appareils, configurez Supabase (voir
@@ -195,7 +195,7 @@ function AccountCard() {
   const sb = getSupabase()!;
   return (
     <Card className="p-5">
-      <h2 className="mb-2 font-semibold">Compte & synchronisation</h2>
+      <h2 className="mb-2 font-medium">Compte & synchronisation</h2>
       {session ? (
         <div className="space-y-3 text-sm">
           <p>

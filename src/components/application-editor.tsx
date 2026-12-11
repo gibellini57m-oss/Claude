@@ -81,7 +81,7 @@ export function ApplicationEditor({ app, school }: { app: Application; school?: 
           </span>
         </div>
         <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${app.checklist.length ? (done / app.checklist.length) * 100 : 0}%` }} />
+          <div className="h-full rounded-full bg-positive transition-[width] duration-300 ease-out" style={{ width: `${app.checklist.length ? (done / app.checklist.length) * 100 : 0}%` }} />
         </div>
         <ul className="space-y-1">
           {app.checklist.map((c) => (

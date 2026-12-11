@@ -78,6 +78,18 @@ export function SourcedField<T>({
   emptyText?: string;
 }) {
   const ok = hasValue(field);
+  // Champ vide sans note ni source : une ligne compacte, pour que les informations réelles ressortent.
+  if (!ok && field.status === "missing" && !field.note) {
+    return (
+      <div className="flex items-baseline gap-4 border-b border-border/60 py-2 text-sm last:border-0">
+        <div className="w-56 shrink-0 text-text-2">{label}</div>
+        <div className="flex items-center gap-2 text-muted">
+          <span aria-hidden className="size-1.5 rounded-full border border-muted" />
+          {emptyText} <span className="text-xs">· non renseigné</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1 border-b border-border/60 py-3 last:border-0 sm:flex-row sm:items-start sm:gap-4">
       <div className="w-56 shrink-0 text-sm text-text-2">{label}</div>
