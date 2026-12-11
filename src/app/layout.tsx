@@ -9,6 +9,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Engineering Match — Le Tinder des écoles d'ingénieurs",
   description: "Découvrir, comparer et suivre ses candidatures en école d'ingénieurs après un BUT.",
+  appleWebApp: { capable: true, title: "EngMatch", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

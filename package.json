@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "mobile": "next build && next start -H 0.0.0.0",
+    "dev:mobile": "next dev -H 0.0.0.0"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

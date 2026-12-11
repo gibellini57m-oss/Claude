@@ -15,6 +15,23 @@ npm run dev          # http://localhost:3000
 npm run build && npm start
 ```
 
+### Sur téléphone
+
+**Même réseau Wi-Fi que l'ordinateur :**
+
+1. Sur l'ordinateur : `npm run mobile` (version optimisée, accessible depuis le réseau local).
+2. Trouver l'adresse IP locale de l'ordinateur : `ipconfig` sous Windows (ligne « Adresse IPv4 »), `ipconfig getifaddr en0` sous macOS, `hostname -I` sous Linux.
+3. Sur le téléphone, connecté au même Wi-Fi : ouvrir `http://<IP>:3000`, par exemple `http://192.168.1.42:3000`.
+4. Si la page ne charge pas, autoriser Node.js dans le pare-feu de l'ordinateur (réseau privé).
+
+Pour développer avec rechargement à chaud, utiliser `npm run dev:mobile`.
+
+**Partout, sans ordinateur allumé :** déployer gratuitement sur [Vercel](https://vercel.com). Il suffit d'importer le dépôt GitHub : Next.js est détecté automatiquement et une adresse `https://…vercel.app` est fournie.
+
+**Comme une application :** dans le navigateur du téléphone, menu Partager → « Sur l'écran d'accueil » (iPhone/Safari), ou menu ⋮ → « Installer l'application » (Android/Chrome).
+
+> En mode local, chaque appareil a ses propres données (téléphone ≠ ordinateur). Pour les retrouver partout, configurer Supabase (voir plus bas) ou utiliser Profil → Sauvegarde JSON / Importer.
+
 Sans configuration, l'application fonctionne en **mode local** : décisions, favoris, candidatures et paramètres sont enregistrés dans le navigateur (localStorage) et sont conservés après fermeture.
 
 ## Fonctionnalités
