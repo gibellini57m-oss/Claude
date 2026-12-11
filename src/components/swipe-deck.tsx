@@ -9,7 +9,7 @@ import { hasValue } from "@/lib/sourced";
 import type { CompatibilityScore } from "@/lib/scoring";
 import type { School } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DemoBadge, DomainChips, ScoreGauge, SchoolLogo, StatusBadge, butAdmissionSummary, schoolReliability } from "./school-bits";
+import { DemoBadge, DomainChips, ScoreRing, SchoolLogo, StatusBadge, butAdmissionSummary, schoolReliability } from "./school-bits";
 
 export interface SwipeHandle {
   swipe: (dir: "left" | "right") => void;
@@ -104,21 +104,12 @@ function SwipeCard({
                 {school.city}, {school.country} · {sector}
               </p>
             </div>
+            <ScoreRing score={score.total} size={64} />
           </header>
-          <div className="flex items-center justify-between gap-3 px-5">
+          <div className="flex items-center justify-between gap-3 px-5 pb-1">
             {school.isDemo ? <DemoBadge /> : <StatusBadge status={reliability} />}
             {school.parentInstitution && <span className="truncate text-xs text-muted">{school.parentInstitution}</span>}
           </div>
-
-          {/* Lecture du score : le moment de la carte */}
-          <section className="mx-5 mt-4 flex flex-col items-center rounded-xl border border-border bg-bg/60 px-4 pb-4 pt-4" aria-label="Compatibilité">
-            <ScoreGauge score={score.total} width={216} />
-            <div className="mt-1 flex items-baseline gap-1">
-              <span className="tabular font-mono text-4xl leading-none text-text">{score.total}</span>
-              <span className="font-mono text-sm text-muted">/100</span>
-            </div>
-            <p className="mt-2 text-center text-xs text-muted">Compatibilité avec votre profil, pas une probabilité d&apos;admission</p>
-          </section>
 
           <div className="flex flex-col gap-5 p-5">
             <section>
@@ -160,7 +151,7 @@ function SwipeCard({
             </dl>
 
             <section className="border-t border-border pt-4">
-              <h3 className="mb-2 text-sm text-text-2">Ce qui fait monter le score</h3>
+              <h3 className="mb-2 text-sm text-text-2">Pourquoi {score.total} sur 100</h3>
               {reasons.length ? (
                 <ul className="space-y-1 text-sm text-text-2">
                   {reasons.map((r) => (
@@ -173,6 +164,7 @@ function SwipeCard({
               ) : (
                 <p className="text-sm text-muted">Peu de données disponibles pour cette école</p>
               )}
+              <p className="mt-3 text-xs text-muted">Score de compatibilité avec votre profil, pas une probabilité d&apos;admission</p>
             </section>
           </div>
         </div>

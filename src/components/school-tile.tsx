@@ -7,7 +7,7 @@ import { useApp } from "@/lib/store";
 import type { CompatibilityScore } from "@/lib/scoring";
 import type { School } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DemoBadge, DomainChips, ScoreScale, SchoolLogo, StatusBadge, butAdmissionSummary, schoolReliability } from "./school-bits";
+import { DemoBadge, DomainChips, ScoreRing, SchoolLogo, StatusBadge, butAdmissionSummary, schoolReliability } from "./school-bits";
 import { Card } from "./ui";
 
 const tileAction =
@@ -33,11 +33,7 @@ export function SchoolTile({ school, score, footer }: { school: School; score: C
               {school.city} · {school.region}
             </p>
           </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <ScoreScale score={score.total} />
-          <span className="text-xs text-muted">compatibilité</span>
+          <ScoreRing score={score.total} size={44} />
         </div>
 
         <DomainChips domains={school.domains.value ?? []} max={4} />
