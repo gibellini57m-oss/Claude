@@ -13,7 +13,6 @@ import {
   Points,
   Scene,
   ShaderMaterial,
-  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -35,8 +34,7 @@ export interface AtomOptions {
 }
 
 const VERT = /* glsl */ `
-uniform float uTime, uSize, uPR, uWobble, uWaterY, uFloor, uFall, uRepel, uAspect;
-uniform vec2 uMouse;
+uniform float uTime, uSize, uPR, uWobble, uWaterY, uFloor, uFall;
 attribute float aScale;
 attribute float aPhase;
 attribute float aMix;
@@ -57,19 +55,9 @@ void main() {
   // Reflet : ondulation horizontale et fondu sous la surface.
   w.x += sin(w.y * 7.0 + uTime * 1.8 + w.z) * 0.05 * uWobble;
   vec4 mv = viewMatrix * w;
-  // Le curseur repousse les points : décalage à l'écran, décroissance gaussienne.
-  float push = 0.0;
-  if (uRepel > 0.001 && uWobble == 0.0 && uFall == 0.0) {
-    vec4 cp = projectionMatrix * mv;
-    vec2 d = (cp.xy / cp.w - uMouse) * vec2(uAspect, 1.0);
-    float r2 = dot(d, d);
-    push = uRepel * exp(-r2 / 0.0015);
-    vec2 dir = d / (sqrt(r2) + 1e-4);
-    mv.xy += vec2(dir.x / uAspect, dir.y) * push * 0.035 * (-mv.z) / projectionMatrix[1][1];
-  }
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * aScale * uPR / -mv.z * (1.0 + push * 0.35);
-  vAlpha = (0.6 + 0.4 * sin(uTime * 1.7 + aPhase * 3.0)) + push * 0.5;
+  gl_PointSize = uSize * aScale * uPR / -mv.z;
+  vAlpha = (0.6 + 0.4 * sin(uTime * 1.7 + aPhase * 3.0));
   if (uFall > 0.0) vAlpha *= smoothstep(0.0, 0.15, -p.y / uFall) * smoothstep(1.0, 0.8, -p.y / uFall);
   if (uWobble > 0.0) vAlpha *= smoothstep(uFloor, uWaterY, w.y) * 0.7;
 }`;
@@ -137,8 +125,6 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
   const lookAt = new Vector3(0, 0.6, 0);
 
   const blending = P.light ? NormalBlending : AdditiveBlending;
-  // Uniformes partagés par tous les matériaux de l'atome : position lissée du curseur.
-  const MU = { uMouse: { value: new Vector2(9, 9) }, uRepel: { value: 0 }, uAspect: { value: 1 } };
   const mat = (color: string, size: number, opacity: number, wobble = 0, color2 = color) =>
     new ShaderMaterial({
       vertexShader: VERT,
@@ -155,7 +141,6 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
         uColor2: { value: new Color(color2) },
         uWobble: { value: wobble },
         uFall: { value: 0 },
-        ...MU,
         uWaterY: { value: -1.45 },
         uFloor: { value: -4.2 },
       },
@@ -311,23 +296,12 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
 
   // ── Interaction : la souris déplace doucement la caméra ──
   const target = { x: 0, y: 0 };
-  const mouse = { x: 9, y: 9, on: 0 };
   const onMove = (e: PointerEvent) => {
     target.x = (e.clientX / innerWidth - 0.5) * 2;
     target.y = (e.clientY / innerHeight - 0.5) * 2;
-    const r = canvas.getBoundingClientRect();
-    const mx = ((e.clientX - r.left) / r.width) * 2 - 1, my = -(((e.clientY - r.top) / r.height) * 2 - 1);
-    const inside = e.pointerType !== "touch" && Math.abs(mx) <= 1 && Math.abs(my) <= 1;
-    if (inside && !mouse.on) {
-      // Première entrée : partir de la position réelle, sans glisser depuis l'ancienne.
-      MU.uMouse.value.set(mx, my);
-    }
-    mouse.x = mx;
-    mouse.y = my;
-    mouse.on = inside ? 1 : 0;
+    onDragMove(e);
   };
-  const onLeave = () => (mouse.on = 0);
-  if (!reduced) document.addEventListener("pointerleave", onLeave);
+
   if (!reduced) addEventListener("pointermove", onMove, { passive: true });
 
   // Placement : atome à droite sur grand écran (le texte est à gauche), centré sur mobile.
@@ -337,7 +311,6 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    MU.uAspect.value = w / h;
     const wide = w / h > 1.15;
     vw = w;
     vh = h;
@@ -390,6 +363,69 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
   };
   if (orbit) addEventListener("scroll", onScroll, { passive: true });
 
+  // ── Interaction discrète : faire tourner l'atome à la souris, cliquer le noyau pour émettre un photon ──
+  const spin = { yaw: 0, vy: 0, tilt: 0 };
+  const drag = { on: false, x: 0, y: 0, sx: 0, sy: 0, lastT: 0 };
+  const pulse = { k: 1 };
+  const photonMat = track(mat(P.accent, 40, 0, 0, P.violet));
+  const photon = (() => {
+    const p: number[] = [], s: number[] = [], m: number[] = [];
+    for (let i = 0; i < 3200 * q; i++) {
+      const ph = rand() * 6.2832, r = 1 + gauss() * (i % 4 ? 0.012 : 0.05);
+      p.push(Math.cos(ph) * r, Math.sin(ph) * r, gauss() * 0.01);
+      s.push(0.4 + rand() * 0.6);
+      m.push(rand());
+    }
+    const o = new Points(pointsGeometry(p, s, m), photonMat);
+    o.position.copy(ATOM_C);
+    o.visible = false;
+    scene.add(o);
+    return o;
+  })();
+  const hc = new Vector3();
+  const overAtom = (e: PointerEvent, rf = 0.3) => {
+    const r = canvas.getBoundingClientRect();
+    hc.copy(ATOM_C).project(camera);
+    const cx = r.left + (hc.x + 1) * 0.5 * r.width, cy = r.top + (1 - hc.y) * 0.5 * r.height;
+    return Math.hypot(e.clientX - cx, e.clientY - cy) < r.height * rf;
+  };
+  const interactive = (e: PointerEvent) => e.pointerType === "mouse" && !(e.target as Element | null)?.closest?.("a,button,input,select,textarea,header");
+  const onDown = (e: PointerEvent) => {
+    if (!interactive(e) || !overAtom(e)) return;
+    drag.on = true;
+    drag.x = drag.sx = e.clientX;
+    drag.y = drag.sy = e.clientY;
+    drag.lastT = performance.now();
+    spin.vy = 0;
+    document.body.style.cursor = "grabbing";
+    e.preventDefault();
+  };
+  const onDragMove = (e: PointerEvent) => {
+    if (drag.on) {
+      const now = performance.now(), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      spin.yaw += dx * 0.006;
+      spin.tilt = Math.max(-0.6, Math.min(0.6, spin.tilt + dy * 0.004));
+      spin.vy = (dx * 0.006) / Math.max(0.008, (now - drag.lastT) / 1000);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      drag.lastT = now;
+    } else if (e.pointerType === "mouse") {
+      document.body.style.cursor = interactive(e) && overAtom(e) ? "grab" : "";
+    }
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!drag.on) return;
+    drag.on = false;
+    document.body.style.cursor = overAtom(e) ? "grab" : "";
+    if (performance.now() - drag.lastT > 80) spin.vy = 0; // relâché sans mouvement : pas d'élan
+    // Clic sans glisser sur le noyau : émission d'un photon.
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5 && overAtom(e, 0.09)) pulse.k = 0;
+  };
+  if (!reduced) {
+    addEventListener("pointerdown", onDown);
+    addEventListener("pointerup", onUp);
+  }
+
   function frame(now: number, once = false) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
@@ -402,8 +438,10 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     atom.scale.setScalar(0.92 + 0.08 * e);
     reflection.scale.set(0.92 + 0.08 * e, -(0.92 + 0.08 * e), 0.92 + 0.08 * e);
 
-    atom.rotation.y = t * 0.08;
+    atom.rotation.y = t * 0.08 + spin.yaw;
+    atom.rotation.x = spin.tilt;
     reflection.rotation.y = atom.rotation.y;
+    reflection.rotation.x = -spin.tilt;
     ringGroups.forEach((g, i) => (g.rotation.z = reflRings[i].rotation.z = rings[i].rot[2] + t * (0.05 + i * 0.02)));
     rings.forEach((rg, i) => {
       const g = ringGroups[i];
@@ -416,11 +454,21 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     ePos.needsUpdate = true;
     // Caméra amortie, indépendante de la cadence.
     const f = reduced ? 1 : 1 - Math.exp(-dt * 2.2);
-    // Curseur lissé : les points s'écartent puis reviennent en douceur.
-    const fm = 1 - Math.exp(-dt * 9);
-    MU.uMouse.value.x += (mouse.x - MU.uMouse.value.x) * fm;
-    MU.uMouse.value.y += (mouse.y - MU.uMouse.value.y) * fm;
-    MU.uRepel.value += (mouse.on - MU.uRepel.value) * (1 - Math.exp(-dt * 4));
+    // Rotation à la main : élan qui s'amortit, inclinaison qui revient au repos.
+    if (!drag.on) {
+      spin.vy *= Math.exp(-dt * 2.2);
+      spin.yaw += spin.vy * dt;
+      spin.tilt *= Math.exp(-dt * 1.6);
+    }
+    // Photon : coquille de lumière qui s'étend puis s'éteint.
+    if (pulse.k < 1) {
+      pulse.k = Math.min(1, pulse.k + dt / 2);
+      const ek = 1 - (1 - pulse.k) ** 2;
+      photon.scale.setScalar(0.4 + 4.6 * ek);
+      photon.quaternion.copy(camera.quaternion); // anneau toujours face à vous
+      photonMat.uniforms.uOpacity.value = (1 - pulse.k) ** 1.3 * (P.light ? 0.75 : 1);
+      photon.visible = pulse.k < 1;
+    }
     cam.x += (target.x - cam.x) * f;
     cam.y += (target.y - cam.y) * f;
     camera.position.set(baseX + cam.x * 0.9, 3.6 - cam.y * 0.4, dist);
@@ -465,7 +513,9 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     ro.disconnect();
     removeEventListener("pointermove", onMove);
     removeEventListener("scroll", onScroll);
-    document.removeEventListener("pointerleave", onLeave);
+    removeEventListener("pointerdown", onDown);
+    removeEventListener("pointerup", onUp);
+    document.body.style.cursor = "";
     orbit?.els.forEach((el) => {
       el.style.transform = el.style.opacity = el.style.zIndex = el.style.pointerEvents = "";
       el.removeAttribute("tabindex");

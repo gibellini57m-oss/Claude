@@ -136,7 +136,7 @@ export function MissionHome() {
           <nav
             ref={pillsRef}
             aria-label="Raccourcis"
-            className={cn(orbiting !== false ? "absolute inset-0" : "absolute inset-x-0 bottom-16 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:px-6 lg:px-10")}
+            className={cn(orbiting !== false ? "pointer-events-none absolute inset-0" : "absolute inset-x-0 bottom-16 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:px-6 lg:px-10")}
           >
             {pills.map((x) => (
               <Link key={x.href} href={x.href} className={cn("group shrink-0 rounded-full focus-visible:outline-none", orbiting !== false && "pointer-events-none absolute top-0 left-0 opacity-0 will-change-transform")}>
