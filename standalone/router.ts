@@ -8,10 +8,16 @@ export interface Route {
 
 const PAGES = new Set(["explorer", "favoris", "candidatures", "comparateur", "profil"]);
 
+// Version Mission Control (build mission) : accueil et espace stage en plus.
+declare const __MISSION__: boolean | undefined;
+const MISSION = typeof __MISSION__ !== "undefined" && __MISSION__;
+if (MISSION) ["accueil", "stage"].forEach((p) => PAGES.add(p));
+
 /** Ancre → route ; null si l'ancre n'est pas une page (ex. #admission dans une fiche). */
 export function routeFromHash(hash: string): Route | null {
   const h = decodeURIComponent(hash.replace(/^#/, ""));
-  if (!h || h === "decouvrir") return { path: "/", search: "" };
+  if (!h) return { path: MISSION ? "/accueil" : "/", search: "" };
+  if (h === "decouvrir") return { path: "/", search: "" };
   if (h.startsWith("ecole-")) return { path: "/ecole/" + h.slice(6), search: "" };
   if (h.startsWith("suivi-")) return { path: "/candidatures", search: "ecole=" + h.slice(6) };
   if (PAGES.has(h)) return { path: "/" + h, search: "" };
@@ -29,7 +35,7 @@ export function hashFromHref(href: string): string {
 }
 
 // ── Petit store de la route courante ──
-let current: Route = (typeof location !== "undefined" && routeFromHash(location.hash)) || { path: "/", search: "" };
+let current: Route = (typeof location !== "undefined" && routeFromHash(location.hash)) || { path: MISSION ? "/accueil" : "/", search: "" };
 const listeners = new Set<() => void>();
 
 if (typeof window !== "undefined") {

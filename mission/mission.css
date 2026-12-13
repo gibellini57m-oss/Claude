@@ -1,0 +1,47 @@
+@import "../src/app/globals.css";
+@source "../src";
+@source "./";
+
+/*
+  Mission Control — direction « Scientific intelligence »
+  Grandes surfaces calmes bleu nuit, une seule lumière de données (cyan),
+  le violet réservé à l'espace Stage. La 3D porte l'identité ; l'interface reste sobre.
+*/
+:root {
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-2: #e9eef5;
+  --border: rgb(11 18 32 / 0.09);
+  --text: #0b1220;
+  --text-2: #3d4b60;
+  --muted: #5f6e84;
+  --accent: #087c8e;
+  --accent-ink: #ffffff;
+  --violet: #6a57e0;
+  --warn: #a8620a;
+  --positive: #15803d;
+  --negative: #c4323c;
+  --atom-ink: #2a3a52;
+  --atom-neutron: #8492a6;
+}
+.dark {
+  --bg: #0b1220;
+  --surface: #0f192b;
+  --surface-2: #14243a;
+  --border: rgb(244 247 251 / 0.075);
+  --text: #f4f7fb;
+  --text-2: #b3bdcc;
+  --muted: #8492a6;
+  --accent: #49d7e8;
+  --accent-ink: #04121a;
+  --violet: #a597ff;
+  --warn: #f0b252;
+  --positive: #4cc38a;
+  --negative: #f0616d;
+  --atom-ink: #f4f7fb;
+  --atom-neutron: #6d7f99;
+}
+@theme inline {
+  --color-violet: var(--violet);
+  --color-warn: var(--warn);
+}

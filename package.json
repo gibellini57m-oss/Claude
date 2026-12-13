@@ -9,7 +9,8 @@
     "lint": "eslint",
     "mobile": "next build && next start -H 0.0.0.0",
     "dev:mobile": "next dev -H 0.0.0.0",
-    "build:standalone": "node standalone/build.mjs"
+    "build:standalone": "node standalone/build.mjs",
+    "build:mission": "node mission/build.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -21,6 +22,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.7.3",
+    "three": "^0.187.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -29,6 +31,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
