@@ -49,7 +49,7 @@ export function MissionHome() {
         const el = heroRef.current;
         if (!el) return 0;
         const span = el.offsetHeight - innerHeight;
-        return span > 0 ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (span * 0.75))) : 1;
+        return span > 0 ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (span * 0.4))) : 1;
       },
     }),
     [],
@@ -112,7 +112,7 @@ export function MissionHome() {
   return (
     <div>
       {/* ── Premier écran : la scène, fixée pendant qu'on défile ; les pastilles entrent en orbite ── */}
-      <section ref={heroRef} className="relative h-[220svh]">
+      <section ref={heroRef} className="relative h-[260svh]">
         <div className="sticky top-0 isolate h-[100svh] min-h-[640px] overflow-hidden">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_50%_42%,color-mix(in_oklab,var(--violet)_9%,transparent),transparent_70%)]" />
           <AtomStage className="absolute inset-0 -z-10" orbit={orbit} onOrbit={setOrbiting} />
