@@ -2,6 +2,7 @@
 // en dessous, la journée, le stage et les écoles, écrits comme des phrases.
 // Toutes les valeurs viennent des données réelles : rien n'est inventé.
 import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { ALL_SCHOOLS, getSchool } from "@/data";
 import { collectDeadlines } from "@/lib/deadlines";
@@ -37,6 +38,22 @@ function parseLocal(s?: string) {
 }
 
 export function MissionHome() {
+  const heroRef = useRef<HTMLElement>(null);
+  const pillsRef = useRef<HTMLElement>(null);
+  const [orbiting, setOrbiting] = useState<boolean | null>(null); // null : scène en chargement
+  // Pastilles en orbite : éléments lus au montage de la scène, progression = défilement du hero.
+  const orbit = useMemo(
+    () => ({
+      els: () => Array.from(pillsRef.current?.children ?? []) as HTMLElement[],
+      progress: () => {
+        const el = heroRef.current;
+        if (!el) return 0;
+        const span = el.offsetHeight - innerHeight;
+        return span > 0 ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (span * 0.75))) : 1;
+      },
+    }),
+    [],
+  );
   const hydrated = useHydrated();
   const apps = useApp((s) => s.applications);
   const profile = useApp((s) => s.profile);
@@ -83,57 +100,61 @@ export function MissionHome() {
   if (relances) lead.push(`${plural(relances, "relance")} de stage à faire`);
   if (deadlines[0]) lead.push(`une échéance d'école dans ${deadlines[0].days} jours`);
 
+  const lmReady = items.filter((c) => c.lm).length;
+  const pills = [
+    { href: "/stage", label: "Tableau de stage", n: stageOn ? plural(items.length, "piste") : null },
+    { href: "/stage-lettres", label: "Lettres", n: stageOn ? `${lmReady} prête${lmReady > 1 ? "s" : ""}` : null },
+    { href: "/stage-recherche", label: "Trouver des pistes", n: null },
+    { href: "/candidatures", label: "Candidatures d'écoles", n: hydrated ? plural(appList.length, "suivie") : null },
+    { href: "/", label: "Découvrir des écoles", n: `${real.length} au catalogue` },
+  ];
+
   return (
     <div>
-      {/* ── Premier écran : la scène ── */}
-      <section className="relative isolate h-[100svh] min-h-[640px] overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_50%_42%,color-mix(in_oklab,var(--violet)_9%,transparent),transparent_70%)]" />
-        <AtomStage className="absolute inset-0 -z-10" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-bg to-transparent" />
+      {/* ── Premier écran : la scène, fixée pendant qu'on défile ; les pastilles entrent en orbite ── */}
+      <section ref={heroRef} className="relative h-[220svh]">
+        <div className="sticky top-0 isolate h-[100svh] min-h-[640px] overflow-hidden">
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_50%_42%,color-mix(in_oklab,var(--violet)_9%,transparent),transparent_70%)]" />
+          <AtomStage className="absolute inset-0 -z-10" orbit={orbit} onOrbit={setOrbiting} />
+          <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-bg to-transparent" />
 
-        <div className="mx-auto h-full max-w-[1320px] px-4 pt-24 sm:px-6 lg:px-10">
-          <p className="text-[14px] text-text-2 first-letter:uppercase">{today}</p>
-          <h1 className="mt-3 text-[44px] leading-[0.95] font-light tracking-[-0.045em] sm:text-[60px]">{firstName ? `Bonjour ${firstName}.` : "Bonjour."}</h1>
-          <p className="serif mt-2 text-[24px] leading-tight text-text-2 sm:text-[30px]">un stage, une école, un pas après l&apos;autre.</p>
-          <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed text-text-2">
-            {lead.length
-              ? `Aujourd'hui : ${lead.join(" et ")}.`
-              : stageOn
-                ? `${plural(items.length, "piste")} de stage suivie${items.length > 1 ? "s" : ""}, ${plural(appList.length, "école")} en favori. Rien d'urgent aujourd'hui.`
-                : "Votre suivi de stage et vos écoles d'ingénieurs, au même endroit."}
-          </p>
-        </div>
+          <div className="mx-auto h-full max-w-[1320px] px-4 pt-24 sm:px-6 lg:px-10">
+            <p className="text-[14px] text-text-2 first-letter:uppercase">{today}</p>
+            <h1 className="mt-3 text-[44px] leading-[0.95] font-light tracking-[-0.045em] sm:text-[60px]">{firstName ? `Bonjour ${firstName}.` : "Bonjour."}</h1>
+            <p className="serif mt-2 text-[24px] leading-tight text-text-2 sm:text-[30px]">un stage, une école, un pas après l&apos;autre.</p>
+            <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed text-text-2">
+              {lead.length
+                ? `Aujourd'hui : ${lead.join(" et ")}.`
+                : stageOn
+                  ? `${plural(items.length, "piste")} de stage suivie${items.length > 1 ? "s" : ""}, ${plural(appList.length, "école")} en favori. Rien d'urgent aujourd'hui.`
+                  : "Votre suivi de stage et vos écoles d'ingénieurs, au même endroit."}
+            </p>
+          </div>
 
-        {/* Pastilles flottantes : de vrais raccourcis, avec de vrais chiffres. */}
-        <nav aria-label="Raccourcis" className="absolute inset-x-0 bottom-16 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:px-6 md:static md:contents">
-          {[
-            { href: "/stage", label: "Tableau de stage", n: stageOn ? plural(items.length, "piste") : null, pos: "md:left-[7%] md:top-[60%]", d: 0 },
-            { href: "/stage-lettres", label: "Lettres", n: stageOn ? `${items.filter((c) => c.lm).length} prête${items.filter((c) => c.lm).length > 1 ? "s" : ""}` : null, pos: "md:left-[24%] md:top-[80%]", d: 1.4 },
-            { href: "/stage-recherche", label: "Trouver des pistes", n: null, pos: "md:right-[8%] md:top-[30%]", d: 2.2 },
-            { href: "/candidatures", label: "Candidatures d'écoles", n: hydrated ? plural(appList.length, "suivie") : null, pos: "md:right-[22%] md:top-[82%]", d: 0.7 },
-            { href: "/", label: "Découvrir des écoles", n: `${real.length} au catalogue`, pos: "md:right-[6%] md:top-[62%]", d: 1.8 },
-          ].map((x) => (
-            <Link
-              key={x.href}
-              href={x.href}
-              style={{ animationDelay: `-${x.d}s` }}
-              className={cn(
-                "float-pill glass glass-lens group relative flex h-14 shrink-0 items-center gap-3 rounded-full px-6 transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] md:absolute md:h-16 md:px-7",
-                x.pos,
-              )}
-            >
-              <span className="text-[15px] text-text">{x.label}</span>
-              {x.n && <span className="mono text-[12.5px] text-muted group-hover:text-accent">{x.n}</span>}
-            </Link>
-          ))}
-        </nav>
+          {/* Pastilles : de vrais raccourcis avec de vrais chiffres. En orbite quand la 3D tourne,
+              sinon en simple rangée. */}
+          <nav
+            ref={pillsRef}
+            aria-label="Raccourcis"
+            className={cn(orbiting !== false ? "absolute inset-0" : "absolute inset-x-0 bottom-16 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:px-6 lg:px-10")}
+          >
+            {pills.map((x) => (
+              <Link key={x.href} href={x.href} className={cn("group shrink-0 rounded-full focus-visible:outline-none", orbiting !== false && "pointer-events-none absolute top-0 left-0 opacity-0 will-change-transform")}>
+                <span className="glass glass-lens relative flex h-14 items-center gap-3 rounded-full px-6 whitespace-nowrap transition-transform duration-200 ease-out group-hover:scale-[1.05] group-focus-visible:ring-2 group-focus-visible:ring-accent group-active:scale-[0.97] md:h-16 md:px-7">
+                  <span className="text-[15px] text-text">{x.label}</span>
+                  {x.n && <span className="mono text-[12.5px] text-muted group-hover:text-accent">{x.n}</span>}
+                </span>
+              </Link>
+            ))}
+          </nav>
 
-        <div className="pointer-events-none absolute right-4 bottom-6 hidden items-center gap-3 text-[12px] text-muted sm:flex sm:right-6 lg:right-10">
-          <span>Modèle d&apos;atome en points</span>
-          <span className="h-3 w-px bg-border" />
-          <span className="inline-flex items-center gap-1.5">
-            Défiler <ArrowDown className="size-3.5" />
-          </span>
+          <div className="pointer-events-none absolute right-4 bottom-6 hidden items-center gap-3 text-[12px] text-muted sm:flex sm:right-6 lg:right-10">
+            <span>Modèle d&apos;atome en points</span>
+            <span className="h-3 w-px bg-border" />
+            <span className="inline-flex items-center gap-1.5">
+              Défiler <ArrowDown className="size-3.5" />
+            </span>
+          </div>
         </div>
       </section>
 

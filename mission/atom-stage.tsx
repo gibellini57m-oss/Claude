@@ -35,7 +35,16 @@ function css(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-export function AtomStage({ className }: { className?: string }) {
+export function AtomStage({
+  className,
+  orbit,
+  onOrbit,
+}: {
+  className?: string;
+  /** Pastilles à placer en orbite (lues au montage de la scène). */
+  orbit?: { els: () => HTMLElement[]; progress: () => number };
+  onOrbit?: (on: boolean | null) => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const theme = useApp((s) => s.theme);
   const [readyFor, setReadyFor] = useState<string | null>(null);
@@ -43,7 +52,11 @@ export function AtomStage({ className }: { className?: string }) {
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || !hasWebGL()) return;
+    if (!canvas) return;
+    if (!hasWebGL()) {
+      onOrbit?.(false);
+      return;
+    }
     let dispose: (() => void) | undefined;
     let alive = true;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,20 +69,28 @@ export function AtomStage({ className }: { className?: string }) {
           dispose = mount(canvas, {
             reduced,
             palette: { ink: css("--atom-ink"), water: css("--atom-water"), accent: css("--accent"), violet: css("--violet"), light: theme === "light" },
-            onReady: () => alive && setReadyFor(theme),
+            orbit: orbit && { els: orbit.els(), progress: orbit.progress },
+            onReady: () => {
+              if (!alive) return;
+              setReadyFor(theme);
+              onOrbit?.(true);
+            },
           });
         })
-        .catch(() => {});
+        .catch(() => alive && onOrbit?.(false));
     });
     return () => {
       alive = false;
       dispose?.();
+      onOrbit?.(null);
     };
+    // La scène ne dépend que du thème ; orbit et onOrbit sont lus au montage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
 
   return (
     <div className={className}>
-      <AtomDrawing className={`absolute top-[12%] right-0 left-0 mx-auto h-[56%] w-auto transition-opacity duration-700 ease-out md:right-[8%] md:left-auto ${ready ? "opacity-0" : "opacity-60"}`} />
+      <AtomDrawing className={`absolute top-[12%] right-0 left-0 mx-auto h-[56%] w-auto transition-opacity duration-700 ease-out  ${ready ? "opacity-0" : "opacity-60"}`} />
       <canvas ref={ref} aria-hidden className="absolute inset-0 size-full opacity-0" />
     </div>
   );

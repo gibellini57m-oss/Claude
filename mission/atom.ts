@@ -28,6 +28,8 @@ export interface AtomPalette {
 export interface AtomOptions {
   palette: AtomPalette;
   reduced: boolean;
+  /** Éléments HTML placés en orbite autour de l'atome ; progress() ∈ [0,1] (défilement). */
+  orbit?: { els: HTMLElement[]; progress: () => number };
   onReady?: () => void;
 }
 
@@ -308,6 +310,9 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const wide = w / h > 1.15;
+    vw = w;
+    vh = h;
+    wideView = wide;
     baseX = 0;
     dist = wide ? 13 : 13 / Math.max(w / h, 0.5) ** 0.7;
     camera.updateProjectionMatrix();
@@ -319,6 +324,42 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
   let running = false, visible = true, raf = 0, last = performance.now(), t = reduced ? 2 : 0, ready = false;
   const born = performance.now();
   const cam = { x: 0, y: 0 };
+
+  // ── Pastilles HTML en orbite : projetées depuis la 3D, masquées quand elles passent derrière ──
+  const orbit = opts.orbit;
+  const ov = new Vector3(), oc = new Vector3();
+  let vw = 1, vh = 1, wideView = true;
+  function placeOrbiters() {
+    if (!orbit) return;
+    const pr0 = Math.min(1, Math.max(0, orbit.progress()));
+    const e = pr0 * pr0 * (3 - 2 * pr0);
+    const n = orbit.els.length;
+    const Rmax = wideView ? 4.9 : 2.3;
+    oc.set(0, A.y, 0).applyMatrix4(camera.matrixWorldInverse);
+    orbit.els.forEach((el, i) => {
+      const a = t * 0.1 + pr0 * 1.4 + (i / n) * 6.2832;
+      const r = 0.6 + (Rmax - 0.6) * e;
+      ov.set(Math.cos(a) * r, (i % 2 ? 0.35 : -0.3) * e, Math.sin(a) * r);
+      ov.applyAxisAngle(AX, 0.22).add(ATOM_C);
+      const cz = ov.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      const behind = (oc.z - cz) / r; // > 0 : plus loin que le noyau
+      const vis = e * (1 - Math.min(1, Math.max(0, (behind + 0.1) / 0.45)));
+      ov.project(camera);
+      const x = (ov.x + 1) * 0.5 * vw, y = (1 - ov.y) * 0.5 * vh;
+      const sc = (wideView ? 1 : 0.82) * (0.78 + 0.22 * e) * Math.min(1.12, Math.max(0.8, oc.z / cz));
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${sc.toFixed(3)})`;
+      el.style.opacity = vis.toFixed(3);
+      el.style.zIndex = String(Math.round(100 - behind * 10));
+      el.style.pointerEvents = vis > 0.5 ? "auto" : "none";
+      el.tabIndex = vis > 0.5 ? 0 : -1;
+    });
+  }
+  const AX = new Vector3(1, 0, 0.25).normalize();
+  const ATOM_C = new Vector3(0, A.y, 0);
+  const onScroll = () => {
+    if (!running) frame(performance.now(), true);
+  };
+  if (orbit) addEventListener("scroll", onScroll, { passive: true });
 
   function frame(now: number, once = false) {
     const dt = Math.min((now - last) / 1000, 0.05);
@@ -352,6 +393,7 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     lookAt.set(baseX, 1.25, 0);
     camera.lookAt(lookAt);
     renderer.render(scene, camera);
+    placeOrbiters();
     if (!ready) {
       ready = true;
       opts.onReady?.();
@@ -388,6 +430,11 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     io.disconnect();
     ro.disconnect();
     removeEventListener("pointermove", onMove);
+    removeEventListener("scroll", onScroll);
+    orbit?.els.forEach((el) => {
+      el.style.transform = el.style.opacity = el.style.zIndex = el.style.pointerEvents = "";
+      el.removeAttribute("tabindex");
+    });
     document.removeEventListener("visibilitychange", setRunning);
     scene.traverse((o) => {
       if (o instanceof Points) o.geometry.dispose();

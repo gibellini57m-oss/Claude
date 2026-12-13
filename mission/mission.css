@@ -60,15 +60,6 @@
   font-feature-settings: "tnum";
 }
 
-/* Pastilles flottantes de l'accueil */
-@keyframes float-pill {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -10px; }
-}
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .float-pill { animation: float-pill 7s ease-in-out infinite; }
-}
-
 /* ───────── Liquid glass ─────────
    Verre translucide : flou + saturation de l'arrière-plan, reflet spéculaire sur le bord,
    légère réfraction (Chromium) sur les pastilles. */
