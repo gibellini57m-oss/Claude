@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord</title>
+<meta name="claude:search" content="Tableau de bord personnel qui ouvre en un clic les outils et documents d'un étudiant en Mesures Physiques. La page ressemble à une photographie de chambre à bulles : sur fond de film noir, des trajectoires de particules en pointillés partent d'un point d'impact vers chaque lien. Page d'accueil, lanceur, portail personnel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f7f5,#09090a);
+  --ink:light-dark(#121212,#ecebe4);
+  --ink2:light-dark(#55554f,#a3a29a);
+  --line:light-dark(rgb(18 18 18/.14),rgb(236 235 228/.14));
+  --pencil:light-dark(#d1311c,#ff5b3a);
+  --ease:cubic-bezier(.23,1,.32,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+::selection{background:var(--pencil);color:var(--bg)}
+#plate{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,48px) 40px;min-height:100dvh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto 1fr auto;column-gap:clamp(24px,6vw,96px);row-gap:32px}
+.data{font:13px/1.4 "IBM Plex Mono",ui-monospace,monospace;color:var(--ink2)}
+header{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.intro{align-self:center}
+h1{font:400 clamp(52px,8.4vw,112px)/.92 "Instrument Serif",serif;margin:0 0 20px;letter-spacing:-.01em}
+h1 i{color:var(--ink2)}
+.intro p,a.trk,.docs h2,.data{text-shadow:0 0 10px var(--bg),0 0 3px var(--bg)}
+.intro p{margin:0 0 28px;max-width:34ch;color:var(--ink2);font-size:17px}
+label.note{display:block;max-width:34ch}
+label.note span{display:block;margin-bottom:6px}
+textarea{width:100%;min-height:88px;resize:vertical;font:16px/1.5 "Inter Tight",sans-serif;color:var(--ink);background:color-mix(in oklab,var(--bg) 70%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(2px)}
+textarea:focus-visible{outline:2px solid var(--pencil);outline-offset:2px}
+.links{align-self:center;display:flex;flex-direction:column;gap:clamp(28px,5vh,56px)}
+.tools{display:flex;flex-direction:column;gap:clamp(20px,4vh,40px)}
+a.trk{position:relative;display:grid;grid-template-columns:3.2em minmax(0,1fr);column-gap:14px;color:inherit;text-decoration:none;border-radius:10px;padding:8px 10px 8px 0;transition:transform .2s var(--ease)}
+a.trk .sym{grid-row:span 2;font:400 15px/1 "IBM Plex Mono",monospace;color:var(--ink2);padding-top:.55em;text-align:right;transition:color .2s ease}
+a.trk b{font:400 clamp(34px,4.6vw,58px)/1.02 "Instrument Serif",serif;display:flex;align-items:baseline;gap:.25em}
+a.trk b::after{content:"→";font:400 .5em/1 "Inter Tight",sans-serif;color:var(--ink2);transform:translateX(-4px);opacity:0;transition:transform .2s var(--ease),opacity .2s ease}
+a.trk small{font-size:15px;color:var(--ink2)}
+a.trk.doc b{font-size:clamp(22px,2.4vw,28px)}
+a.trk.doc .sym{padding-top:.35em}
+a.trk:active{transform:scale(.985)}
+a.trk:focus-visible{outline:2px solid var(--pencil);outline-offset:4px}
+a.trk.on .sym{color:var(--pencil)}
+a.trk.on b::after{transform:none;opacity:1;color:var(--pencil)}
+@media (hover:hover) and (pointer:fine){a.trk:hover .sym{color:var(--pencil)}a.trk:hover b::after{transform:none;opacity:1;color:var(--pencil)}}
+.docs h2{font:400 13px/1.4 "IBM Plex Mono",monospace;color:var(--ink2);margin:0 0 10px;padding-left:calc(3.2em + 14px)}
+.docs div{display:flex;flex-direction:column;gap:6px}
+footer{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  .intro{padding-top:12vh}
+  .links{padding-left:8vw}
+}
+@media (hover:none){.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="plate" aria-hidden="true"></canvas>
+<main>
+  <header class="data">
+    <span>Plaque 1 · <span id="today"></span></span>
+    <span>Mesures Physiques · IUT de Metz</span>
+  </header>
+
+  <section class="intro">
+    <h1>Tableau<br><i>de bord</i></h1>
+    <p>BUT Mesures Physiques, 3ᵉ année. Mes outils pour choisir une école d'ingénieurs et trouver un stage.</p>
+    <label class="note"><span class="data">Note du jour</span>
+      <textarea id="note" placeholder="Ce que je dois faire aujourd'hui…"></textarea>
+    </label>
+  </section>
+
+  <nav class="links" aria-label="Mes outils et documents">
+    <div class="tools">
+      <a class="trk" href="https://claude.ai/artifact/NYmWbGdwRWRhN3gZpvceHf"><span class="sym">π⁺</span><b>Engineering Match</b><small>Trier, comparer et suivre les écoles · rentrée 2027</small></a>
+      <a class="trk" href="https://claude.ai/artifact/1USXtXKgiYdELyz3Hmj9vi"><span class="sym">μ⁻</span><b>Ma recherche de stage</b><small>Suivre ma recherche de stage</small></a>
+    </div>
+    <section class="docs">
+      <h2>Documents</h2>
+      <div>
+        <a class="trk doc" href="https://claude.ai/artifact/KXbHfVARyAV8665FupV7Yj"><span class="sym">e⁻</span><b>Lettre de motivation EDF Grenoble</b></a>
+        <a class="trk doc" href="https://claude.ai/artifact/EoUBP56rj74y4mbfpoSEQT"><span class="sym">γ</span><b>Fiche de révision : incertitudes de mesure</b></a>
+        <a class="trk doc" href="https://claude.ai/artifact/PM4yESoE4Q3tgdmy1Shnwz"><span class="sym">p</span><b>Protocoles du spectrophotomètre UV-Visible</b></a>
+        <a class="trk doc" href="https://claude.ai/artifact/Q2s2B5n7Y5CkRbofuSxXVh"><span class="sym">K⁰</span><b>Protocole : solution d'oxyde d'holmium</b></a>
+      </div>
+    </section>
+  </nav>
+
+  <footer class="data">
+    <span>Trajectoires dessinées à la manière des photographies de chambre à bulles.</span>
+    <span class="hint">Survolez un lien : sa trace est repassée au crayon.</span>
+  </footer>
+</main>
+
+<script>
+{
+const cv = document.getElementById('plate'), cx = cv.getContext('2d');
+const links = [...document.querySelectorAll('a.trk')];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const d = new Date();
+document.getElementById('today').textContent = d.toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
+
+const note = document.getElementById('note');
+try { note.value = localStorage.getItem('hub-note') || ''; } catch (e) {}
+note.addEventListener('input', () => { try { localStorage.setItem('hub-note', note.value); } catch (e) {} });
+
+// Deterministic randomness so the plate is the same on each visit
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+let W = 0, H = 0, dpr = 1, ambient = [], tracks = [], fid = [], V = {x:0, y:0};
+let t0 = 0, active = -1, pencilT = 1, pencilStart = 0;
+
+function sample(fn, step) {
+  // fn(t) -> {x,y}; returns bubble points along the path
+  const pts = []; let prev = fn(0), acc = 0;
+  for (let i = 1; i <= 600; i++) {
+    const p = fn(i / 600); acc += Math.hypot(p.x - prev.x, p.y - prev.y); prev = p;
+    if (acc >= step) { acc = 0; pts.push({x: p.x + (rnd() - .5) * .8, y: p.y + (rnd() - .5) * .8, r: .45 + rnd() * .95, a: .45 + rnd() * .5}); }
+  }
+  return pts;
+}
+const quad = (a, c, b) => t => ({x:(1-t)**2*a.x + 2*(1-t)*t*c.x + t*t*b.x, y:(1-t)**2*a.y + 2*(1-t)*t*c.y + t*t*b.y});
+function spiral(x, y, r0, turns, dir, ang) {
+  return t => { const th = ang + dir * t * turns * 2 * Math.PI, r = r0 * Math.exp(-2.2 * t); return {x: x + r * Math.cos(th), y: y + r * Math.sin(th)}; };
+}
+
+function build() {
+  seed = 7; dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const s = Math.max(.7, Math.min(W, 1400) / 1200);
+  ambient = [];
+  // Beam: near-parallel tracks entering from the left, gently curved by the field
+  const by = H * .58;
+  for (let i = 0; i < 9; i++) {
+    const y = by + (i - 4) * 18 * s + (rnd() - .5) * 8, bend = (rnd() - .5) * 60;
+    ambient.push({pts: sample(quad({x:-20, y}, {x:W * .5, y:y + bend}, {x:W + 20, y:y + bend * 1.6}), 2.6 * s), delay: i * .04});
+  }
+  // Delta rays: small curls hanging off the beam
+  for (let i = 0; i < 7; i++) {
+    const x = W * (.08 + rnd() * .84), y = by + (rnd() - .5) * 150 * s;
+    ambient.push({pts: sample(spiral(x, y, (10 + rnd() * 18) * s, 1.4 + rnd(), rnd() > .5 ? 1 : -1, rnd() * 6), 2.2), delay: .3 + rnd() * .4});
+  }
+  // Electron spirals losing energy
+  for (let i = 0; i < 4; i++) {
+    const x = W * (.1 + rnd() * .8), y = H * (.12 + rnd() * .76);
+    ambient.push({pts: sample(spiral(x, y, (60 + rnd() * 90) * s, 3 + rnd() * 2, rnd() > .5 ? 1 : -1, rnd() * 6), 2.4), delay: .2 + rnd() * .5});
+  }
+  // Fiducial crosses printed on the chamber glass
+  fid = [];
+  for (let i = 1; i < 5; i++) for (let j = 1; j < 4; j++) fid.push({x: W * i / 5, y: H * j / 4});
+  // Interaction vertex and one track per link
+  const mobile = W <= 860;
+  const nr = document.querySelector('.links').getBoundingClientRect();
+  V = mobile ? {x: 14, y: nr.top - 24} : {x: W * .42, y: H * .62};
+  tracks = links.map((a, i) => {
+    const r = a.querySelector('.sym').getBoundingClientRect(), T = {x: r.right - 26, y: r.top + r.height / 2};
+    const dx = T.x - V.x, dy = T.y - V.y, L = Math.hypot(dx, dy) || 1, sag = (i % 2 ? -1 : 1) * L * .22;
+    const C = {x: V.x + dx / 2 - dy / L * sag, y: V.y + dy / 2 + dx / L * sag};
+    const f = quad(V, C, T);
+    return {f, pts: sample(f, 2.4 * s), delay: .55 + i * .07};
+  });
+}
+
+function color(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+let ink = '#ecebe4', pencil = '#ff5b3a';
+function readColors() {
+  // light-dark() resolves on a real property; read it from body
+  const cs = getComputedStyle(document.body); ink = cs.color;
+  const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;color:var(--pencil)'; document.body.append(probe); pencil = getComputedStyle(probe).color; probe.remove();
+}
+
+function dots(pts, upto, alpha) {
+  const n = Math.floor(pts.length * upto);
+  for (let i = 0; i < n; i++) { const p = pts[i]; cx.globalAlpha = p.a * alpha; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.2832); cx.fill(); }
+}
+const ease = t => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
+
+function draw(now) {
+  const el = reduce ? 99 : (now - t0) / 1000;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  cx.fillStyle = ink; cx.strokeStyle = ink;
+  // fiducials
+  cx.globalAlpha = .35; cx.lineWidth = 1;
+  for (const f of fid) { cx.beginPath(); cx.moveTo(f.x - 6, f.y); cx.lineTo(f.x + 6, f.y); cx.moveTo(f.x, f.y - 6); cx.lineTo(f.x, f.y + 6); cx.stroke(); }
+  const dim = active >= 0 ? .45 : 1;
+  for (const a of ambient) dots(a.pts, ease((el - a.delay) / 1.6), .55 * dim);
+  // vertex
+  const vp = ease((el - .5) / .3);
+  if (vp > 0) { cx.globalAlpha = vp; cx.beginPath(); cx.arc(V.x, V.y, 2.6, 0, 6.2832); cx.fill(); }
+  tracks.forEach((t, i) => dots(t.pts, ease((el - t.delay) / 1.2), active < 0 ? .9 : i === active ? 1 : .3));
+  // pencil trace over the hovered track
+  if (active >= 0) {
+    const p = reduce ? 1 : ease((now - pencilStart) / 450), f = tracks[active].f;
+    cx.globalAlpha = .9; cx.strokeStyle = pencil; cx.lineWidth = 1.6; cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(f(0).x, f(0).y);
+    for (let k = 1; k <= 80 * p; k++) { const q = f(k / 80); cx.lineTo(q.x + 3, q.y - 3); }
+    cx.stroke(); pencilT = p;
+  }
+  cx.globalAlpha = 1;
+  if (!reduce && (el < 2.4 || (active >= 0 && pencilT < 1))) requestAnimationFrame(draw);
+}
+
+function start() { build(); readColors(); t0 = performance.now(); requestAnimationFrame(draw); }
+function redraw() { requestAnimationFrame(draw); }
+
+links.forEach((a, i) => {
+  const on = () => { active = i; pencilT = 0; pencilStart = performance.now(); a.classList.add('on'); redraw(); };
+  const off = () => { if (active === i) active = -1; a.classList.remove('on'); redraw(); };
+  a.addEventListener('pointerenter', on); a.addEventListener('pointerleave', off);
+  a.addEventListener('focus', on); a.addEventListener('blur', off);
+});
+
+let rt, seen = false;
+const ro = new ResizeObserver(() => { if (!seen) { seen = true; return; } clearTimeout(rt); rt = setTimeout(() => { build(); t0 = -1e6; redraw(); }, 80); });
+ro.observe(document.body);
+const mo = new MutationObserver(() => { readColors(); redraw(); });
+mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); redraw(); });
+addEventListener('scroll', () => { build(); t0 = -1e6; redraw(); }, {passive: true});
+
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+}
+</script>
+</body>
+</html>
