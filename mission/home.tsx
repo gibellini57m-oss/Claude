@@ -86,40 +86,50 @@ export function MissionHome() {
   return (
     <div>
       {/* ── Premier écran : la scène ── */}
-      <section className="relative isolate h-[100svh] min-h-[620px] overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_68%_42%,color-mix(in_oklab,var(--accent)_10%,transparent),transparent_70%)]" />
+      <section className="relative isolate h-[100svh] min-h-[640px] overflow-hidden">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_50%_42%,color-mix(in_oklab,var(--violet)_9%,transparent),transparent_70%)]" />
         <AtomStage className="absolute inset-0 -z-10" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-bg to-transparent" />
-        <div className="mx-auto flex h-full max-w-[1320px] flex-col justify-end px-4 pb-14 sm:px-6 md:pb-20 lg:px-10">
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-bg to-transparent" />
+
+        <div className="mx-auto h-full max-w-[1320px] px-4 pt-24 sm:px-6 lg:px-10">
           <p className="text-[14px] text-text-2 first-letter:uppercase">{today}</p>
-          <h1 className="mt-4 max-w-[13ch] text-[52px] leading-[0.95] font-light tracking-[-0.045em] sm:text-[76px] lg:text-[92px]">
-            {firstName ? `Bonjour ${firstName}.` : "Bonjour."}
-          </h1>
-          <p className="serif mt-3 text-[28px] leading-tight text-text-2 sm:text-[36px]">un stage, une école, un pas après l&apos;autre.</p>
-          <p className="mt-6 max-w-[44ch] text-[16px] leading-relaxed text-text-2">
+          <h1 className="mt-3 text-[44px] leading-[0.95] font-light tracking-[-0.045em] sm:text-[60px]">{firstName ? `Bonjour ${firstName}.` : "Bonjour."}</h1>
+          <p className="serif mt-2 text-[24px] leading-tight text-text-2 sm:text-[30px]">un stage, une école, un pas après l&apos;autre.</p>
+          <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed text-text-2">
             {lead.length
               ? `Aujourd'hui : ${lead.join(" et ")}.`
               : stageOn
                 ? `${plural(items.length, "piste")} de stage suivie${items.length > 1 ? "s" : ""}, ${plural(appList.length, "école")} en favori. Rien d'urgent aujourd'hui.`
                 : "Votre suivi de stage et vos écoles d'ingénieurs, au même endroit."}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/stage"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-text px-5 text-[14.5px] font-medium text-bg transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.98]"
-            >
-              Suivi de stage <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--text)_22%,transparent)] px-5 text-[14.5px] font-medium backdrop-blur-sm transition-[transform,background-color] duration-150 ease-out hover:bg-surface-2/60 active:scale-[0.98]"
-            >
-              Écoles d&apos;ingénieurs
-            </Link>
-          </div>
         </div>
+
+        {/* Pastilles flottantes : de vrais raccourcis, avec de vrais chiffres. */}
+        <nav aria-label="Raccourcis" className="absolute inset-x-0 bottom-16 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:px-6 md:static md:contents">
+          {[
+            { href: "/stage", label: "Tableau de stage", n: stageOn ? plural(items.length, "piste") : null, pos: "md:left-[7%] md:top-[60%]", d: 0 },
+            { href: "/stage-lettres", label: "Lettres", n: stageOn ? `${items.filter((c) => c.lm).length} prête${items.filter((c) => c.lm).length > 1 ? "s" : ""}` : null, pos: "md:left-[24%] md:top-[80%]", d: 1.4 },
+            { href: "/stage-recherche", label: "Trouver des pistes", n: null, pos: "md:right-[8%] md:top-[30%]", d: 2.2 },
+            { href: "/candidatures", label: "Candidatures d'écoles", n: hydrated ? plural(appList.length, "suivie") : null, pos: "md:right-[22%] md:top-[82%]", d: 0.7 },
+            { href: "/", label: "Découvrir des écoles", n: `${real.length} au catalogue`, pos: "md:right-[6%] md:top-[62%]", d: 1.8 },
+          ].map((x) => (
+            <Link
+              key={x.href}
+              href={x.href}
+              style={{ animationDelay: `-${x.d}s` }}
+              className={cn(
+                "float-pill group flex h-14 shrink-0 items-center gap-3 rounded-full border border-[color-mix(in_oklab,var(--text)_14%,transparent)] bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] px-6 shadow-[inset_0_1px_0_rgb(255_255_255/.08),0_20px_40px_-20px_rgb(0_0_0/.6)] backdrop-blur-md transition-[border-color,background-color] duration-200 hover:border-[color-mix(in_oklab,var(--accent)_45%,transparent)] md:absolute md:h-16 md:px-7",
+                x.pos,
+              )}
+            >
+              <span className="text-[15px] text-text">{x.label}</span>
+              {x.n && <span className="mono text-[12.5px] text-muted group-hover:text-accent">{x.n}</span>}
+            </Link>
+          ))}
+        </nav>
+
         <div className="pointer-events-none absolute right-4 bottom-6 hidden items-center gap-3 text-[12px] text-muted sm:flex sm:right-6 lg:right-10">
-          <span>Atome en points · orbitale 2p, d&apos;après |ψ|²</span>
+          <span>Orbitale 3d<sub>z²</sub> en points, d&apos;après |ψ|²</span>
           <span className="h-3 w-px bg-border" />
           <span className="inline-flex items-center gap-1.5">
             Défiler <ArrowDown className="size-3.5" />

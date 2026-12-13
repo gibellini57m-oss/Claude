@@ -32,13 +32,23 @@ export interface AtomOptions {
 }
 
 const VERT = /* glsl */ `
-uniform float uTime, uSize, uPR, uWobble, uWaterY, uFloor;
+uniform float uTime, uSize, uPR, uWobble, uWaterY, uFloor, uFall;
 attribute float aScale;
 attribute float aPhase;
+attribute float aMix;
 varying float vAlpha;
+varying float vMix;
 void main() {
   vec3 p = position;
-  p += normalize(p + 1e-4) * sin(uTime * 1.3 + aPhase) * 0.012;
+  vMix = aMix;
+  if (uFall > 0.0) {
+    // Colonne qui tombe : chaque point descend puis repart du haut.
+    float y = mod(aPhase * 7.0 + uTime * 0.55 * (0.7 + aScale * 0.4), uFall);
+    p.xz *= 0.35 + 1.4 * (y / uFall) * (y / uFall);
+    p.y = -y;
+  } else {
+    p += normalize(p + 1e-4) * sin(uTime * 1.3 + aPhase) * 0.012;
+  }
   vec4 w = modelMatrix * vec4(p, 1.0);
   // Reflet : ondulation horizontale et fondu sous la surface.
   w.x += sin(w.y * 7.0 + uTime * 1.8 + w.z) * 0.05 * uWobble;
@@ -46,6 +56,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   gl_PointSize = uSize * aScale * uPR / -mv.z;
   vAlpha = (0.6 + 0.4 * sin(uTime * 1.7 + aPhase * 3.0));
+  if (uFall > 0.0) vAlpha *= smoothstep(0.0, 0.15, -p.y / uFall) * smoothstep(1.0, 0.8, -p.y / uFall);
   if (uWobble > 0.0) vAlpha *= smoothstep(uFloor, uWaterY, w.y) * 0.7;
 }`;
 
@@ -53,28 +64,34 @@ const WATER_VERT = /* glsl */ `
 uniform float uTime, uSize, uPR;
 uniform vec2 uCenter;
 varying float vAlpha;
+varying float vMix;
 void main() {
   vec3 p = position;
   float r = length(p.xz - uCenter);
-  float h = sin(r * 2.4 - uTime * 1.5) * 0.07 * exp(-r * 0.22)
-          + sin(p.x * 0.8 + uTime * 0.55) * 0.035
-          + sin(p.z * 1.25 - uTime * 0.7) * 0.03;
+  // Ondes concentriques nées sous la colonne, plus une houle lente.
+  float ring = sin(r * 3.1 - uTime * 1.9);
+  float h = ring * 0.08 * exp(-r * 0.1)
+          + sin(p.x * 0.8 + uTime * 0.55) * 0.025
+          + sin(p.z * 1.25 - uTime * 0.7) * 0.02;
   p.y += h;
+  vMix = clamp(r / 9.0, 0.0, 1.0);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = uSize * uPR / -mv.z;
-  vAlpha = clamp(0.28 + h * 5.0 + exp(-r * 0.35) * 0.5, 0.0, 1.0) * smoothstep(16.0, 3.0, length(p.xz));
+  vAlpha = (0.12 + 0.88 * smoothstep(0.55, 1.0, ring) * exp(-r * 0.07) + exp(-r * 0.5) * 0.5) * smoothstep(15.0, 4.0, length(p.xz - uCenter));
 }`;
 
 const FRAG = /* glsl */ `
 uniform vec3 uColor;
+uniform vec3 uColor2;
 uniform float uOpacity;
 varying float vAlpha;
+varying float vMix;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
   float a = smoothstep(0.5, 0.0, d);
-  gl_FragColor = vec4(uColor, a * vAlpha * uOpacity);
+  gl_FragColor = vec4(mix(uColor, uColor2, vMix), a * vAlpha * uOpacity);
 }`;
 
 function rand() {
@@ -84,11 +101,12 @@ function gauss() {
   return Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(6.2832 * rand());
 }
 
-function pointsGeometry(pts: number[], scales: number[]) {
+function pointsGeometry(pts: number[], scales: number[], mixes?: number[]) {
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pts), 3));
   g.setAttribute("aScale", new BufferAttribute(new Float32Array(scales), 1));
   g.setAttribute("aPhase", new BufferAttribute(new Float32Array(scales.map(() => rand() * 6.2832)), 1));
+  g.setAttribute("aMix", new BufferAttribute(new Float32Array(mixes || scales.map(() => 0)), 1));
   return g;
 }
 
@@ -105,7 +123,7 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
   const lookAt = new Vector3(0, 0.6, 0);
 
   const blending = P.light ? NormalBlending : AdditiveBlending;
-  const mat = (color: string, size: number, opacity: number, wobble = 0) =>
+  const mat = (color: string, size: number, opacity: number, wobble = 0, color2 = color) =>
     new ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -118,7 +136,9 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
         uPR: { value: pr },
         uOpacity: { value: opacity },
         uColor: { value: new Color(color) },
+        uColor2: { value: new Color(color2) },
         uWobble: { value: wobble },
+        uFall: { value: 0 },
         uWaterY: { value: -1.45 },
         uFloor: { value: -4.2 },
       },
@@ -128,30 +148,30 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
 
   // ── L'atome ──
   const atom = new Group();
-  const A = { y: 1.05 };
+  const A = { y: 2.6 };
 
   // Noyau : boule dense de points, plus serrée au centre.
   {
     const p: number[] = [], s: number[] = [];
-    const n = 2600 * q;
+    const n = 1400 * q;
     for (let i = 0; i < n; i++) {
-      const r = 0.62 * Math.cbrt(rand()) * (0.75 + 0.25 * rand());
+      const r = 0.34 * Math.cbrt(rand()) * (0.75 + 0.25 * rand());
       const u = rand() * 2 - 1, th = rand() * 6.2832, k = Math.sqrt(1 - u * u);
       p.push(r * k * Math.cos(th), r * u, r * k * Math.sin(th));
       s.push(0.6 + rand() * 0.9);
     }
-    atom.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 34, P.light ? 0.55 : 0.85))));
+    atom.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 40, P.light ? 0.4 : 0.5))));
   }
 
   // Couches électroniques : trois anneaux de poussière inclinés.
   const rings = [
-    { a: 2.6, b: 1.0, rot: [0.35, 0, 0.5] },
-    { a: 2.6, b: 1.0, rot: [-0.4, 0.2, -0.62] },
-    { a: 2.15, b: 2.15, rot: [1.3, 0.2, 0.08] },
+    { a: 3.1, b: 1.15, rot: [0.35, 0, 0.5] },
+    { a: 3.1, b: 1.15, rot: [-0.4, 0.2, -0.62] },
+    { a: 2.7, b: 2.7, rot: [1.3, 0.2, 0.08] },
   ];
   const ringGroups = rings.map((rg) => {
     const p: number[] = [], s: number[] = [];
-    const n = 1100 * q;
+    const n = 900 * q;
     for (let i = 0; i < n; i++) {
       const t = rand() * 6.2832;
       p.push(Math.cos(t) * rg.a + gauss() * 0.025, Math.sin(t) * rg.b + gauss() * 0.025, gauss() * 0.025);
@@ -159,26 +179,29 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     }
     const g = new Group();
     g.rotation.set(rg.rot[0], rg.rot[1], rg.rot[2]);
-    g.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 26, P.light ? 0.45 : 0.55))));
+    g.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 40, P.light ? 0.3 : 0.35))));
     atom.add(g);
     return g;
   });
 
-  // Orbitale 2p : densité ∝ r² e^{-r} cos²θ, échantillonnée par rejet.
+  // Orbitale 3d_z² : densité ∝ r⁴ e^{-2r/3} (3cos²θ − 1)², échantillonnée par rejet.
+  // Deux lobes verticaux et un anneau équatorial ; cyan au cœur, violet en périphérie.
   {
-    const p: number[] = [], s: number[] = [];
-    const n = 6500 * q;
+    const p: number[] = [], s: number[] = [], m: number[] = [];
+    const n = (P.light ? 30000 : 52000) * q;
     while (s.length < n) {
       let r = 0;
-      for (let j = 0; j < 5; j++) r -= Math.log(rand() + 1e-9);
+      for (let j = 0; j < 7; j++) r -= Math.log(rand() + 1e-9); // Gamma(7) : r⁶ e^{-r}
       const c = rand() * 2 - 1;
-      if (rand() > c * c) continue;
-      const k = Math.sqrt(1 - c * c), ph = rand() * 6.2832, sc = r * 0.34;
+      const w = (3 * c * c - 1) ** 2 / 4;
+      if (rand() > w) continue;
+      const k = Math.sqrt(1 - c * c), ph = rand() * 6.2832, sc = r * 0.235;
       p.push(k * Math.cos(ph) * sc, c * sc, k * Math.sin(ph) * sc);
-      s.push(0.3 + rand() * 0.55);
+      s.push(0.25 + rand() * 0.6);
+      m.push(Math.min(1, Math.max(0, (r - 4) / 8 + (rand() - 0.5) * 0.35)));
     }
-    const g = new Points(pointsGeometry(p, s), track(mat(P.accent, 22, P.light ? 0.5 : 0.5)));
-    g.rotation.set(0.45, 0, -0.4);
+    const g = new Points(pointsGeometry(p, s, m), track(mat(P.accent, 54, P.light ? 0.6 : 0.75, 0, P.violet)));
+    g.rotation.set(0.12, 0, -0.08);
     atom.add(g);
   }
 
@@ -186,11 +209,27 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
   const TR = 34;
   const eGeo = pointsGeometry(new Array(rings.length * TR * 3).fill(0), Array.from({ length: rings.length * TR }, (_, i) => ((TR - (i % TR)) / TR) ** 1.4 * 2.2));
   const ePos = eGeo.attributes.position as BufferAttribute;
-  const electrons = new Points(eGeo, track(mat(P.accent, 34, 1)));
+  const electrons = new Points(eGeo, track(mat(P.accent, 60, 1)));
   atom.add(electrons);
 
   atom.position.y = A.y;
   scene.add(atom);
+
+  // Colonne de particules : du lobe inférieur jusqu'à l'eau, d'où partent les ondes.
+  const colTop = A.y - 1.9;
+  {
+    const p: number[] = [], s: number[] = [], m: number[] = [];
+    for (let i = 0; i < 5000 * q; i++) {
+      p.push(gauss() * 0.2, 0, gauss() * 0.22);
+      s.push(0.3 + rand() * 0.7);
+      m.push(rand() * 0.6);
+    }
+    const cm = track(mat(P.accent, 46, P.light ? 0.55 : 0.75, 0, P.violet));
+    cm.uniforms.uFall.value = colTop + 1.45;
+    const col = new Points(pointsGeometry(p, s, m), cm);
+    col.position.y = colTop;
+    scene.add(col);
+  }
   const ringIdx = ringGroups.map((g) => atom.children.indexOf(g));
 
   // Reflet de l'atome dans l'eau : même nuage, retourné et ondulant.
@@ -199,6 +238,7 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     if (o instanceof Points) {
       const m = (o.material as ShaderMaterial).clone();
       m.uniforms.uWobble.value = 1;
+      m.uniforms.uColor2.value = (o.material as ShaderMaterial).uniforms.uColor2.value;
       m.uniforms.uOpacity.value *= P.light ? 0.25 : 0.32;
       o.material = track(m);
     }
@@ -211,10 +251,10 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
   // ── L'eau : grille de points qui ondule ──
   const water = (() => {
     const p: number[] = [];
-    const nx = Math.round(170 * Math.sqrt(q)), nz = Math.round(90 * Math.sqrt(q));
+    const nx = Math.round(230 * Math.sqrt(q)), nz = Math.round(130 * Math.sqrt(q));
     for (let i = 0; i < nx; i++)
       for (let j = 0; j < nz; j++) {
-        const x = (i / (nx - 1) - 0.5) * 30, z = -14 + (j / (nz - 1)) * 18;
+        const x = (i / (nx - 1) - 0.5) * 30, z = -12 + (j / (nz - 1)) * 18;
         p.push(x + (rand() - 0.5) * 0.08, -1.45, z + (rand() - 0.5) * 0.08);
       }
     const g = new BufferGeometry();
@@ -228,10 +268,11 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
         blending,
         uniforms: {
           uTime: { value: 0 },
-          uSize: { value: 26 },
+          uSize: { value: 46 },
           uPR: { value: pr },
-          uOpacity: { value: P.light ? 0.6 : 0.8 },
-          uColor: { value: new Color(P.water) },
+          uOpacity: { value: P.light ? 0.6 : 0.95 },
+          uColor: { value: new Color(P.accent) },
+          uColor2: { value: new Color(P.violet) },
           uCenter: { value: [0, 0] },
         },
       }),
@@ -247,7 +288,7 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
       p.push((rand() - 0.5) * 40, rand() * 14 - 1, -8 - rand() * 20);
       s.push(0.4 + rand() * 0.6);
     }
-    scene.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 30, P.light ? 0.25 : 0.35))));
+    scene.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 50, P.light ? 0.25 : 0.4))));
   }
 
   // ── Interaction : la souris déplace doucement la caméra ──
@@ -266,8 +307,8 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const wide = w / h > 1.15;
-    baseX = wide ? -2.6 : 0;
-    dist = wide ? 10.5 : 10.5 / Math.max(w / h, 0.5) ** 0.75;
+    baseX = 0;
+    dist = wide ? 13 : 13 / Math.max(w / h, 0.5) ** 0.7;
     camera.updateProjectionMatrix();
     if (!running) frame(performance.now(), true);
   };
@@ -290,7 +331,7 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     atom.scale.setScalar(0.92 + 0.08 * e);
     reflection.scale.set(0.92 + 0.08 * e, -(0.92 + 0.08 * e), 0.92 + 0.08 * e);
 
-    atom.rotation.y = t * 0.12;
+    atom.rotation.y = t * 0.08;
     reflection.rotation.y = atom.rotation.y;
     ringGroups.forEach((g, i) => (g.rotation.z = reflRings[i].rotation.z = rings[i].rot[2] + t * (0.05 + i * 0.02)));
     rings.forEach((rg, i) => {
@@ -306,8 +347,8 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     const f = reduced ? 1 : 1 - Math.exp(-dt * 2.2);
     cam.x += (target.x - cam.x) * f;
     cam.y += (target.y - cam.y) * f;
-    camera.position.set(baseX + cam.x * 0.7, 1.3 - cam.y * 0.35, dist);
-    lookAt.set(baseX, 0.55, 0);
+    camera.position.set(baseX + cam.x * 0.9, 3.6 - cam.y * 0.4, dist);
+    lookAt.set(baseX, 1.25, 0);
     camera.lookAt(lookAt);
     renderer.render(scene, camera);
     if (!ready) {
