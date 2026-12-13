@@ -55,7 +55,7 @@ export function AtomStage({ className }: { className?: string }) {
           if (!alive) return;
           dispose = mount(canvas, {
             reduced,
-            palette: { ink: css("--atom-ink"), neutron: css("--atom-neutron"), accent: css("--accent"), violet: css("--violet"), light: theme === "light" },
+            palette: { ink: css("--atom-ink"), water: css("--atom-water"), accent: css("--accent"), violet: css("--violet"), light: theme === "light" },
             onReady: () => alive && setReadyFor(theme),
           });
         })
@@ -69,8 +69,8 @@ export function AtomStage({ className }: { className?: string }) {
 
   return (
     <div className={className}>
-      <AtomDrawing className={`absolute inset-0 m-auto h-[78%] w-[78%] transition-opacity duration-700 ease-out ${ready ? "opacity-0" : "opacity-100"}`} />
-      <canvas ref={ref} aria-hidden className={`absolute inset-0 size-full transition-[opacity,transform] duration-1000 ease-out ${ready ? "scale-100 opacity-100" : "scale-[0.96] opacity-0"}`} />
+      <AtomDrawing className={`absolute top-[12%] right-0 left-0 mx-auto h-[56%] w-auto transition-opacity duration-700 ease-out md:right-[8%] md:left-auto ${ready ? "opacity-0" : "opacity-60"}`} />
+      <canvas ref={ref} aria-hidden className="absolute inset-0 size-full opacity-0" />
     </div>
   );
 }
@@ -94,7 +94,7 @@ function AtomDrawing({ className }: { className?: string }) {
           [-16, 6, 0],
           [4, -20, 1],
         ].map(([x, y, p], i) => (
-          <circle key={i} cx={x} cy={y} r="11" fill={p ? "var(--atom-ink)" : "var(--atom-neutron)"} />
+          <circle key={i} cx={x} cy={y} r="11" fill="var(--atom-ink)" fillOpacity={p ? 0.9 : 0.5} />
         ))}
       </g>
       <g fill="var(--accent)">

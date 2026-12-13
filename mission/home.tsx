@@ -1,28 +1,19 @@
-// MISSION CONTROL — accueil. Synthèse réelle des deux espaces, sans donnée inventée.
+// MISSION CONTROL — accueil. La scène 3D occupe tout le premier écran ;
+// en dessous, la journée, le stage et les écoles, écrits comme des phrases.
+// Toutes les valeurs viennent des données réelles : rien n'est inventé.
 import Link from "next/link";
-import { ArrowRight, Briefcase, CalendarClock, GraduationCap } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { ALL_SCHOOLS, getSchool } from "@/data";
 import { collectDeadlines } from "@/lib/deadlines";
 import { APP_STATUS_LABEL, CURRENT_ACADEMIC_YEAR } from "@/lib/domains";
 import { useHydrated } from "@/lib/hooks";
 import { useApp } from "@/lib/store";
 import type { ApplicationStatus } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { AtomStage } from "./atom-stage";
-import { Empty, HeadLink, Meter, Panel, PanelHead, Row, SegmentBar, SpaceTag, Stat, type Segment } from "./ds";
+import { SegmentBar, type Segment } from "./ds";
 import { STAGE_SENT, STAGE_STATUSES, needRelance, shortName, stageActions, useStage, type StageItem } from "./stage";
-
-export const STAGE_URL = "https://claude.ai/artifact/1USXtXKgiYdELyz3Hmj9vi";
-
-const STAGE_COLOR: Record<string, string> = {
-  "À étudier": "color-mix(in oklab, var(--muted) 45%, transparent)",
-  "À postuler": "var(--muted)",
-  "LM prête": "var(--violet)",
-  Envoyée: "color-mix(in oklab, var(--accent) 55%, transparent)",
-  Relance: "var(--warn)",
-  Entretien: "var(--accent)",
-  Accepté: "var(--positive)",
-  Refus: "color-mix(in oklab, var(--negative) 60%, transparent)",
-};
+import { STAGE_COLOR } from "./stage-space";
 
 const SCHOOL_PHASES: { label: string; statuses: ApplicationStatus[]; color: string }[] = [
   { label: "Repérées", statuses: ["favori", "prioritaire", "a_etudier", "a_contacter"], color: "var(--muted)" },
@@ -31,13 +22,14 @@ const SCHOOL_PHASES: { label: string; statuses: ApplicationStatus[]; color: stri
   { label: "Admis", statuses: ["admis"], color: "var(--positive)" },
 ];
 
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n > 1 ? many : one}`;
+
 function dayLabel(d: Date) {
   const n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
   if (n <= 0) return "aujourd'hui";
   if (n === 1) return "hier";
   return `il y a ${n} j`;
 }
-
 function parseLocal(s?: string) {
   if (!s) return null;
   const [y, m, d] = s.slice(0, 10).split("-").map(Number);
@@ -50,9 +42,9 @@ export function MissionHome() {
   const profile = useApp((s) => s.profile);
   const stage = useStage();
 
-  const items: StageItem[] = stage.status === "ready" ? stage.items : [];
   const stageOn = stage.status === "ready";
-  const goal = Math.max(1, Number(stage.status === "ready" && stage.profil.objectif) || 15);
+  const items: StageItem[] = stageOn ? stage.items : [];
+  const goal = Math.max(1, Number(stageOn && stage.profil.objectif) || 15);
   const sent = items.filter((c) => STAGE_SENT.includes(c.statut)).length;
   const relances = items.filter(needRelance).length;
   const interviews = items.filter((c) => c.statut === "Entretien" || c.statut === "Accepté").length;
@@ -61,200 +53,242 @@ export function MissionHome() {
   const deadlines = collectDeadlines(appList).filter((e) => e.days >= 0);
   const real = ALL_SCHOOLS.filter((s) => !s.isDemo);
   const published = real.filter((s) => s.admissions.find((a) => a.academicYear === CURRENT_ACADEMIC_YEAR)?.published).length;
+  const year = CURRENT_ACADEMIC_YEAR.slice(0, 4);
 
-  const firstName = (profile.name || String((stage.status === "ready" && stage.profil.nom) || "")).trim().split(/\s+/)[0];
-  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const firstName = (profile.name || String((stageOn && stage.profil.nom) || "")).trim().split(/\s+/)[0];
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
-  // ── À faire : actions du stage + échéances d'écoles à 30 jours ──
   const actions = [
-    ...stageActions(items).map((a) => ({ space: "stage" as const, title: `${a.kind} · ${shortName(a.item.nom)}`, detail: a.detail, hot: a.hot, href: STAGE_URL, external: true })),
+    ...stageActions(items).map((a) => ({ space: "stage" as const, verb: a.kind, what: shortName(a.item.nom), detail: a.detail, hot: a.hot, href: a.letter ? `/stage-lettres?piste=${a.item.id}` : `/stage?piste=${a.item.id}` })),
     ...deadlines
       .filter((e) => e.days <= 30)
-      .map((e) => ({ space: "ecoles" as const, title: `${e.kind === "limite" ? "Date limite" : e.kind === "ouverture" ? "Ouverture" : e.kind === "entretien" ? "Entretien" : "Envoi"} · ${e.schoolName}`, detail: `Dans ${e.days} j`, hot: e.days <= 7, href: `/candidatures?ecole=${e.schoolId}`, external: false })),
-  ].slice(0, 6);
+      .map((e) => ({
+        space: "ecoles" as const,
+        verb: e.kind === "limite" ? "Date limite" : e.kind === "ouverture" ? "Ouverture" : e.kind === "entretien" ? "Entretien" : "Envoi",
+        what: e.schoolName,
+        detail: `dans ${e.days} j`,
+        hot: e.days <= 7,
+        href: `/candidatures?ecole=${e.schoolId}`,
+      })),
+  ].slice(0, 7);
 
-  // ── Candidatures récentes, les deux espaces mêlés ──
-  const recent = [
-    ...items.map((c) => ({ space: "stage" as const, name: shortName(c.nom), status: c.statut as string, date: parseLocal(c.maj), href: STAGE_URL, external: true })),
-    ...appList.map((a) => ({ space: "ecoles" as const, name: getSchool(a.schoolId)?.shortName ?? a.schoolId, status: APP_STATUS_LABEL[a.status], date: a.updatedAt ? new Date(a.updatedAt) : null, href: `/ecole/${a.schoolId}`, external: false })),
-  ]
-    .filter((r) => r.date)
-    .sort((a, b) => b.date!.getTime() - a.date!.getTime())
-    .slice(0, 5);
+  const recentStage = [...items]
+    .map((c) => ({ c, d: parseLocal(c.maj) }))
+    .filter((x) => x.d)
+    .sort((a, b) => b.d!.getTime() - a.d!.getTime())
+    .slice(0, 4);
+  const recentSchools = [...appList].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
 
-  const summary: string[] = [];
-  if (relances) summary.push(`${relances} relance${relances > 1 ? "s" : ""} de stage à faire`);
-  if (deadlines[0]) summary.push(`prochaine échéance d'école dans ${deadlines[0].days} jours`);
-  if (stageOn && !relances) summary.push(`${sent} candidature${sent > 1 ? "s" : ""} de stage envoyée${sent > 1 ? "s" : ""} sur ${goal}`);
-
-  const stageSegments: Segment[] = STAGE_STATUSES.map((s) => ({ label: s, value: items.filter((c) => c.statut === s).length, color: STAGE_COLOR[s] }));
-  const schoolSegments: Segment[] = SCHOOL_PHASES.map((p) => ({ label: p.label, value: appList.filter((a) => p.statuses.includes(a.status)).length, color: p.color }));
-
-  const stageNote =
-    stage.status === "loading"
-      ? "Connexion aux données de stage…"
-      : stage.status === "ready"
-        ? null
-        : "Données de stage non connectées sur cette page. Elles restent dans l'application de stage actuelle.";
+  const lead: string[] = [];
+  if (relances) lead.push(`${plural(relances, "relance")} de stage à faire`);
+  if (deadlines[0]) lead.push(`une échéance d'école dans ${deadlines[0].days} jours`);
 
   return (
-    <div className="mx-auto max-w-[1240px] space-y-5 px-4 pt-5 pb-10 sm:px-6 lg:space-y-6 lg:px-10 lg:pt-8">
-      {/* ── Bandeau signature ── */}
-      <Panel className="relative grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-        <div className="relative z-10 order-2 flex flex-col justify-between gap-8 p-6 sm:p-8 lg:order-1 lg:p-10">
-          <div>
-            <p className="text-[13px] text-muted first-letter:uppercase">{today}</p>
-            <h1 className="mt-4 text-[38px] leading-[1.04] font-medium tracking-[-0.025em] text-balance sm:text-[48px]">
-              {firstName ? `Bonjour ${firstName}.` : "Bonjour."}
-              <span className="block text-text-2">Où en est votre parcours&nbsp;?</span>
-            </h1>
-            <p className="mt-4 max-w-[46ch] text-[15px] leading-relaxed text-text-2">
-              {summary.length ? summary.join(" · ") + "." : stageOn ? "Rien d'urgent aujourd'hui." : "Les données de stage ne sont pas encore connectées à cette page."}
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
-            <SpaceCard
+    <div>
+      {/* ── Premier écran : la scène ── */}
+      <section className="relative isolate h-[100svh] min-h-[620px] overflow-hidden">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_68%_42%,color-mix(in_oklab,var(--accent)_10%,transparent),transparent_70%)]" />
+        <AtomStage className="absolute inset-0 -z-10" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-bg to-transparent" />
+        <div className="mx-auto flex h-full max-w-[1320px] flex-col justify-end px-4 pb-14 sm:px-6 md:pb-20 lg:px-10">
+          <p className="text-[14px] text-text-2 first-letter:uppercase">{today}</p>
+          <h1 className="mt-4 max-w-[13ch] text-[52px] leading-[0.95] font-light tracking-[-0.045em] sm:text-[76px] lg:text-[92px]">
+            {firstName ? `Bonjour ${firstName}.` : "Bonjour."}
+          </h1>
+          <p className="serif mt-3 text-[28px] leading-tight text-text-2 sm:text-[36px]">un stage, une école, un pas après l&apos;autre.</p>
+          <p className="mt-6 max-w-[44ch] text-[16px] leading-relaxed text-text-2">
+            {lead.length
+              ? `Aujourd'hui : ${lead.join(" et ")}.`
+              : stageOn
+                ? `${plural(items.length, "piste")} de stage suivie${items.length > 1 ? "s" : ""}, ${plural(appList.length, "école")} en favori. Rien d'urgent aujourd'hui.`
+                : "Votre suivi de stage et vos écoles d'ingénieurs, au même endroit."}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
               href="/stage"
-              icon={<Briefcase className="size-[18px]" strokeWidth={1.6} />}
-              space="stage"
-              title="Recherche de stage"
-              line={stageOn ? `${items.length} piste${items.length > 1 ? "s" : ""} · ${sent} envoyée${sent > 1 ? "s" : ""}` : "BUT3 · Mesures Physiques"}
-            />
-            <SpaceCard
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-text px-5 text-[14.5px] font-medium text-bg transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.98]"
+            >
+              Suivi de stage <ArrowRight className="size-4" />
+            </Link>
+            <Link
               href="/"
-              icon={<GraduationCap className="size-[18px]" strokeWidth={1.6} />}
-              space="ecoles"
-              title="Écoles d'ingénieurs"
-              line={`${appList.length} favorite${appList.length > 1 ? "s" : ""} · ${real.length} au catalogue`}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--text)_22%,transparent)] px-5 text-[14.5px] font-medium backdrop-blur-sm transition-[transform,background-color] duration-150 ease-out hover:bg-surface-2/60 active:scale-[0.98]"
+            >
+              Écoles d&apos;ingénieurs
+            </Link>
+          </div>
+        </div>
+        <div className="pointer-events-none absolute right-4 bottom-6 hidden items-center gap-3 text-[12px] text-muted sm:flex sm:right-6 lg:right-10">
+          <span>Atome en points · orbitale 2p, d&apos;après |ψ|²</span>
+          <span className="h-3 w-px bg-border" />
+          <span className="inline-flex items-center gap-1.5">
+            Défiler <ArrowDown className="size-3.5" />
+          </span>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-10">
+        {/* ── Aujourd'hui ── */}
+        <Section title="Aujourd'hui" aside={actions.length ? plural(actions.length, "chose") + " à faire" : undefined}>
+          {actions.length ? (
+            <ul className="divide-y divide-border border-y border-border">
+              {actions.map((a, i) => (
+                <li key={i}>
+                  <Link href={a.href} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-4 py-4 transition-colors duration-150 hover:bg-surface-2/40 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
+                    <span className={cn("text-[14px]", a.hot ? "text-warn" : "text-text-2")}>{a.verb}</span>
+                    <span className="truncate text-[17px] text-text">{a.what}</span>
+                    <span className="flex items-center gap-3 text-[13px] text-muted">
+                      <span className="hidden sm:inline">{a.detail}</span>
+                      <Dot space={a.space} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="max-w-[60ch] border-y border-border py-6 text-[15px] text-text-2">
+              {stage.status === "loading"
+                ? "Lecture de vos données…"
+                : "Rien d'urgent. Les relances de stage apparaissent ici quatorze jours après un envoi, et les échéances d'écoles un mois avant."}
+            </p>
+          )}
+        </Section>
+
+        {/* ── Stage ── */}
+        <Section title="Recherche de stage" space="stage" link={{ href: "/stage", label: "Ouvrir le tableau" }}>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
+            <div>
+              {stageOn ? (
+                <>
+                  <p className="text-[26px] leading-snug font-light tracking-[-0.02em] text-balance sm:text-[32px]">
+                    <Num>{items.length}</Num> pistes, <Num>{sent}</Num> candidatures envoyées sur un objectif de <Num>{goal}</Num>
+                    {interviews ? (
+                      <>
+                        , <Num>{interviews}</Num> entretien{interviews > 1 ? "s" : ""}
+                      </>
+                    ) : null}
+                    .
+                  </p>
+                  <div className="mt-8">
+                    <SegmentBar segments={STAGE_STATUSES.map((s) => ({ label: s, value: items.filter((c) => c.statut === s).length, color: STAGE_COLOR[s] }))} empty="Aucune piste pour l'instant." />
+                  </div>
+                </>
+              ) : (
+                <p className="text-[15px] text-text-2">{stage.status === "loading" ? "Lecture de vos données…" : "Données de stage indisponibles pour le moment."}</p>
+              )}
+            </div>
+            <Recent
+              title="Dernières mises à jour"
+              rows={recentStage.map(({ c, d }) => ({ key: c.id, name: shortName(c.nom), meta: `${c.statut} · ${dayLabel(d!)}`, href: `/stage?piste=${c.id}` }))}
+              empty="Aucune piste encore."
             />
           </div>
-        </div>
-        <div className="relative order-1 h-[300px] border-b border-border sm:h-[360px] lg:order-2 lg:h-auto lg:min-h-[480px] lg:border-b-0 lg:border-l">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_55%_50%,color-mix(in_oklab,var(--accent)_7%,transparent),transparent_70%)]" />
-          <AtomStage className="absolute inset-0" />
-          <p className="absolute bottom-4 left-5 text-[12px] text-muted">Atome stylisé · nuage d&apos;une orbitale 2p</p>
-        </div>
-      </Panel>
+        </Section>
 
-      {/* ── Aujourd'hui ── */}
-      <div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
-        <Panel>
-          <PanelHead title="À faire" hint="Relances, lettres et échéances proches" />
-          {actions.length ? (
-            <div className="divide-y divide-border border-t border-border pb-1">
-              {actions.map((a, i) => (
-                <Row key={i} href={a.href} external={a.external}>
-                  <span className={`size-1.5 shrink-0 rounded-full ${a.hot ? "bg-warn" : "bg-border"}`} aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] text-text">{a.title}</div>
-                    <div className="text-[12.5px] text-muted">{a.detail}</div>
-                  </div>
-                  <SpaceTag space={a.space} />
-                </Row>
-              ))}
-            </div>
-          ) : (
-            <Empty>{stageNote ?? "Aucune action en attente. Les relances apparaissent ici 14 jours après un envoi."}</Empty>
-          )}
-        </Panel>
-
-        <Panel>
-          <PanelHead title="Prochaines échéances" hint={`Écoles · rentrée ${CURRENT_ACADEMIC_YEAR.slice(0, 4)}`} action={<HeadLink href="/candidatures">Calendrier</HeadLink>} />
-          {deadlines.length ? (
-            <div className="divide-y divide-border border-t border-border pb-1">
-              {deadlines.slice(0, 5).map((e, i) => (
-                <Row key={i} href={`/candidatures?ecole=${e.schoolId}`}>
-                  <CalendarClock className="size-4 shrink-0 text-muted" strokeWidth={1.6} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px]">{e.schoolName}</div>
-                    <div className="text-[12.5px] text-muted">
-                      {new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
-                      {e.origin === "perso" ? " · saisie personnelle" : ""}
-                    </div>
-                  </div>
-                  <span className={`tabular shrink-0 text-[13px] ${e.days <= 7 ? "text-warn" : "text-text-2"}`}>J−{e.days}</span>
-                </Row>
-              ))}
-            </div>
-          ) : (
-            <Empty>
-              Aucune échéance saisie. Calendrier {CURRENT_ACADEMIC_YEAR.slice(0, 4)} publié pour {published} école{published > 1 ? "s" : ""} sur {real.length} : ajoutez vos dates dans le suivi des candidatures.
-            </Empty>
-          )}
-        </Panel>
-
-        <Panel>
-          <PanelHead title="Candidatures récentes" hint="Dernières mises à jour, stage et écoles" />
-          {recent.length ? (
-            <div className="divide-y divide-border border-t border-border pb-1">
-              {recent.map((r, i) => (
-                <Row key={i} href={r.href} external={r.external}>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px]">{r.name}</div>
-                    <div className="text-[12.5px] text-muted">
-                      {r.status} · {dayLabel(r.date!)}
-                    </div>
-                  </div>
-                  <SpaceTag space={r.space} />
-                </Row>
-              ))}
-            </div>
-          ) : (
-            <Empty>{stageNote ?? "Aucune candidature pour l'instant. Aimez une école dans Découvrir pour commencer son suivi."}</Empty>
-          )}
-        </Panel>
-      </div>
-
-      {/* ── Progression ── */}
-      <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
-        <Panel className="pb-5">
-          <PanelHead title="Progression · stage" action={<HeadLink href={STAGE_URL} external>Ouvrir</HeadLink>} />
-          {stageOn ? (
-            <div className="space-y-6 px-5">
-              <div className="grid grid-cols-3 gap-4">
-                <Stat value={items.length} label="pistes" />
-                <Stat value={interviews} label="entretiens" tone={interviews ? "accent" : undefined} />
-                <Stat value={relances} label="relances dues" tone={relances ? "warn" : undefined} />
+        {/* ── Écoles ── */}
+        <Section title="Écoles d'ingénieurs" space="ecoles" link={{ href: "/favoris", label: "Voir les favoris" }}>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
+            <div>
+              <p className="text-[26px] leading-snug font-light tracking-[-0.02em] text-balance sm:text-[32px]">
+                <Num>{appList.length}</Num> école{appList.length > 1 ? "s" : ""} en favori sur <Num>{real.length}</Num> au catalogue. Calendriers {year} publiés : <Num>{published}</Num>.
+              </p>
+              <div className="mt-8">
+                <SegmentBar
+                  segments={SCHOOL_PHASES.map((p): Segment => ({ label: p.label, value: appList.filter((a) => p.statuses.includes(a.status)).length, color: p.color }))}
+                  empty="Aucune école en favori : commencez par Découvrir."
+                />
               </div>
-              <Meter value={sent} max={goal} label="Candidatures envoyées, objectif" />
-              <SegmentBar segments={stageSegments} empty="Aucune piste enregistrée." />
+              <p className="mt-6 max-w-[60ch] text-[13.5px] leading-relaxed text-muted">
+                Les fiches restent « à confirmer » tant qu&apos;elles n&apos;ont pas été vérifiées sur le site officiel de chaque école.
+              </p>
             </div>
-          ) : (
-            <Empty>{stageNote}</Empty>
-          )}
-        </Panel>
-
-        <Panel className="pb-5">
-          <PanelHead title="Progression · écoles" action={<HeadLink href="/favoris">Favoris</HeadLink>} />
-          <div className="space-y-6 px-5">
-            <div className="grid grid-cols-3 gap-4">
-              <Stat value={appList.length} label="favorites" />
-              <Stat value={appList.filter((a) => a.status === "envoyee" || a.status === "entretien").length} label="dossiers envoyés" />
-              <Stat value={`${published}/${real.length}`} label={`calendriers ${CURRENT_ACADEMIC_YEAR.slice(0, 4)} publiés`} />
+            <div className="space-y-10">
+              <Recent
+                title="Prochaines échéances"
+                rows={deadlines.slice(0, 4).map((e) => ({
+                  key: e.schoolId + e.kind + e.date,
+                  name: e.schoolName,
+                  meta: new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + (e.origin === "perso" ? " · saisie personnelle" : ""),
+                  right: `J−${e.days}`,
+                  href: `/candidatures?ecole=${e.schoolId}`,
+                }))}
+                empty={`Aucune date saisie. Les calendriers ${year} ne sont pas encore publiés.`}
+              />
+              {recentSchools.length > 0 && (
+                <Recent
+                  title="Dernières mises à jour"
+                  rows={recentSchools.map((a) => ({ key: a.schoolId, name: getSchool(a.schoolId)?.shortName ?? a.schoolId, meta: `${APP_STATUS_LABEL[a.status]} · ${dayLabel(new Date(a.updatedAt))}`, href: `/ecole/${a.schoolId}` }))}
+                  empty=""
+                />
+              )}
             </div>
-            <SegmentBar segments={schoolSegments} empty="Aucune école en favori pour l'instant." />
-            <p className="text-[12.5px] leading-relaxed text-muted">
-              Les fiches des {real.length} écoles réelles restent « à confirmer » tant qu&apos;elles n&apos;ont pas été vérifiées sur le site officiel.
-            </p>
           </div>
-        </Panel>
+        </Section>
+
+        <footer className="flex flex-wrap justify-between gap-4 border-t border-border py-8 text-[13px] text-muted">
+          <span>Mission Control · BUT Mesures Physiques, parcours vers l&apos;école d&apos;ingénieurs</span>
+          <span>{stageOn && stage.offline ? "Données de stage gardées sur cet appareil" : "Données de stage synchronisées"}</span>
+        </footer>
       </div>
     </div>
   );
 }
 
-function SpaceCard({ href, icon, space, title, line }: { href: string; icon: React.ReactNode; space: "stage" | "ecoles"; title: string; line: string }) {
+function Section({ title, aside, link, space, children }: { title: string; aside?: string; link?: { href: string; label: string }; space?: "stage" | "ecoles"; children: React.ReactNode }) {
   return (
-    <Link
-      href={href}
-      className="group flex items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3.5 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-[color-mix(in_oklab,var(--text)_16%,transparent)] hover:bg-surface-2 active:scale-[0.985]"
-    >
-      <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${space === "stage" ? "bg-violet/14 text-violet" : "bg-accent/14 text-accent"}`}>{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14.5px] font-medium">{title}</span>
-        <span className="tabular block truncate text-[12.5px] text-muted">{line}</span>
-      </span>
-      <ArrowRight className="size-4 shrink-0 text-muted transition-transform duration-150 ease-out group-hover:translate-x-0.5 group-hover:text-text" />
-    </Link>
+    <section className="grid gap-6 py-14 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10 md:py-20 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div>
+        <h2 className="flex items-center gap-2.5 text-[15px] font-medium">
+          {space && <span className={cn("size-2 rounded-full", space === "stage" ? "bg-violet" : "bg-accent")} />}
+          {title}
+        </h2>
+        {aside && <p className="mt-1 text-[14px] text-muted">{aside}</p>}
+        {link && (
+          <Link href={link.href} className="group mt-4 inline-flex items-center gap-1.5 text-[14px] text-text-2 transition-colors duration-150 hover:text-text">
+            {link.label}
+            <ArrowRight className="size-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5" />
+          </Link>
+        )}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+function Num({ children }: { children: React.ReactNode }) {
+  return <span className="mono text-[0.86em] font-normal text-accent">{children}</span>;
+}
+
+function Dot({ space }: { space: "stage" | "ecoles" }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[12.5px]">
+      <span className={cn("size-1.5 rounded-full", space === "stage" ? "bg-violet" : "bg-accent")} />
+      {space === "stage" ? "Stage" : "Écoles"}
+    </span>
+  );
+}
+
+function Recent({ title, rows, empty }: { title: string; rows: { key: string; name: string; meta: string; right?: string; href: string }[]; empty: string }) {
+  return (
+    <div>
+      <h3 className="text-[14px] text-muted">{title}</h3>
+      {rows.length ? (
+        <ul className="mt-3 divide-y divide-border border-t border-border">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <Link href={r.href} className="flex items-baseline justify-between gap-4 py-3 transition-colors duration-150 hover:text-accent">
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px]">{r.name}</span>
+                  <span className="block text-[13px] text-muted">{r.meta}</span>
+                </span>
+                {r.right && <span className="mono shrink-0 text-[13px] text-text-2">{r.right}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 border-t border-border pt-3 text-[14px] text-text-2">{empty}</p>
+      )}
+    </div>
   );
 }

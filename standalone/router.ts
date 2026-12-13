@@ -11,7 +11,7 @@ const PAGES = new Set(["explorer", "favoris", "candidatures", "comparateur", "pr
 // Version Mission Control (build mission) : accueil et espace stage en plus.
 declare const __MISSION__: boolean | undefined;
 const MISSION = typeof __MISSION__ !== "undefined" && __MISSION__;
-if (MISSION) ["accueil", "stage"].forEach((p) => PAGES.add(p));
+if (MISSION) ["accueil", "stage", "stage-liste", "stage-recherche", "stage-lettres", "stage-profil"].forEach((p) => PAGES.add(p));
 
 /** Ancre → route ; null si l'ancre n'est pas une page (ex. #admission dans une fiche). */
 export function routeFromHash(hash: string): Route | null {
@@ -20,6 +20,8 @@ export function routeFromHash(hash: string): Route | null {
   if (h === "decouvrir") return { path: "/", search: "" };
   if (h.startsWith("ecole-")) return { path: "/ecole/" + h.slice(6), search: "" };
   if (h.startsWith("suivi-")) return { path: "/candidatures", search: "ecole=" + h.slice(6) };
+  if (MISSION && h.startsWith("piste-")) return { path: "/stage", search: "piste=" + h.slice(6) };
+  if (MISSION && h.startsWith("lettre-")) return { path: "/stage-lettres", search: "piste=" + h.slice(7) };
   if (PAGES.has(h)) return { path: "/" + h, search: "" };
   return null;
 }
@@ -31,6 +33,8 @@ export function hashFromHref(href: string): string {
   if (p === "/" || p === "") return "#decouvrir";
   if (p.startsWith("/ecole/")) return "#ecole-" + p.slice(7);
   if (p === "/candidatures" && sp.get("ecole")) return "#suivi-" + sp.get("ecole");
+  if (p === "/stage" && sp.get("piste")) return "#piste-" + sp.get("piste");
+  if (p === "/stage-lettres" && sp.get("piste")) return "#lettre-" + sp.get("piste");
   return "#" + p.replace(/^\//, "");
 }
 

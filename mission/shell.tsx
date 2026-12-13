@@ -1,28 +1,35 @@
-// Coque de Mission Control : navigation commune aux trois espaces.
+// Coque de Mission Control : une barre de navigation de site, en haut,
+// et un sous-menu propre à chaque espace (Stage, Écoles).
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Briefcase, Columns3, Compass, Gauge, Heart, Layers, ListChecks, Moon, Sun, User } from "lucide-react";
+import { Briefcase, GraduationCap, House, Moon, Settings2, Sun } from "lucide-react";
 import { Toaster } from "@/components/toaster";
 import { useHydrated } from "@/lib/hooks";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { STAGE_URL } from "./home";
 
-type Item = { href: string; label: string; short?: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> };
+const STAGE_TABS = [
+  { href: "/stage", label: "Tableau" },
+  { href: "/stage-liste", label: "Liste" },
+  { href: "/stage-recherche", label: "Recherche" },
+  { href: "/stage-lettres", label: "Lettres" },
+  { href: "/stage-profil", label: "Mon profil" },
+];
+const SCHOOL_TABS = [
+  { href: "/", label: "Découvrir" },
+  { href: "/explorer", label: "Explorer" },
+  { href: "/favoris", label: "Favoris" },
+  { href: "/candidatures", label: "Candidatures" },
+  { href: "/comparateur", label: "Comparateur" },
+];
 
-const MAIN: Item[] = [
-  { href: "/accueil", label: "Accueil", icon: Gauge },
-  { href: "/stage", label: "Recherche de stage", short: "Stage", icon: Briefcase },
-];
-const SCHOOLS: Item[] = [
-  { href: "/", label: "Découvrir", icon: Layers },
-  { href: "/explorer", label: "Explorer", icon: Compass },
-  { href: "/favoris", label: "Favoris", icon: Heart },
-  { href: "/candidatures", label: "Candidatures", icon: ListChecks },
-  { href: "/comparateur", label: "Comparateur", icon: Columns3 },
-];
-const SCHOOL_PATHS = ["/", "/explorer", "/favoris", "/candidatures", "/comparateur"];
+export function spaceOf(path: string): "home" | "stage" | "ecoles" | "reglages" {
+  if (path === "/accueil") return "home";
+  if (path.startsWith("/stage")) return "stage";
+  if (path === "/profil") return "reglages";
+  return "ecoles";
+}
 
 export function AtomMark({ className }: { className?: string }) {
   return (
@@ -37,19 +44,15 @@ export function AtomMark({ className }: { className?: string }) {
   );
 }
 
-function NavLink({ it, on, count }: { it: Item; on: boolean; count?: number }) {
+function TopLink({ href, on, children }: { href: string; on: boolean; children: React.ReactNode }) {
   return (
     <Link
-      href={it.href}
+      href={href}
       aria-current={on ? "page" : undefined}
-      className={cn(
-        "flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors duration-150 ease-out",
-        on ? "bg-surface-2 text-text shadow-[inset_0_0_0_1px_var(--border)]" : "text-text-2 hover:bg-surface-2/60 hover:text-text",
-      )}
+      className={cn("relative px-3 py-2 text-[14px] transition-colors duration-150", on ? "text-text" : "text-text-2 hover:text-text")}
     >
-      <it.icon className={cn("size-[17px] shrink-0", on ? "text-accent" : "text-muted")} strokeWidth={1.6} />
-      <span className="flex-1 truncate">{it.label}</span>
-      {count ? <span className="tabular text-[12px] text-muted">{count}</span> : null}
+      {children}
+      <span className={cn("absolute inset-x-3 -bottom-px h-px origin-left bg-accent transition-transform duration-300 ease-out", on ? "scale-x-100" : "scale-x-0")} />
     </Link>
   );
 }
@@ -60,64 +63,80 @@ export function MissionShell({ children }: { children: React.ReactNode }) {
   const theme = useApp((s) => s.theme);
   const setTheme = useApp((s) => s.setTheme);
   const favCount = useApp((s) => Object.keys(s.applications).length);
+  const space = spaceOf(path);
+  const home = space === "home";
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  const isActive = (href: string) => (href === "/" ? path === "/" || path.startsWith("/ecole/") : path === href);
+  const tabs = space === "stage" ? STAGE_TABS : space === "ecoles" ? SCHOOL_TABS : null;
+  const tabOn = (href: string) => (href === "/" ? path === "/" || path.startsWith("/ecole/") : path === href);
 
   return (
-    <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-border bg-surface/60 px-3 py-5 backdrop-blur lg:flex">
-        <Link href="/accueil" className="mb-7 flex items-center gap-2.5 px-3">
-          <AtomMark className="size-6 text-accent" />
-          <span className="text-[15px] font-medium tracking-[-0.01em]">Mission Control</span>
-        </Link>
-        <nav className="flex flex-1 flex-col gap-0.5" aria-label="Navigation principale">
-          {MAIN.map((it) => (
-            <NavLink key={it.href} it={it} on={isActive(it.href)} />
-          ))}
-          <div className="mt-5 mb-1.5 px-3 text-[12px] text-muted">Écoles d&apos;ingénieurs</div>
-          {SCHOOLS.map((it) => (
-            <NavLink key={it.href} it={it} on={isActive(it.href)} count={it.href === "/favoris" && hydrated ? favCount : undefined} />
-          ))}
-          <div className="mt-5 mb-1.5 px-3 text-[12px] text-muted">Raccourci</div>
-          <a href={STAGE_URL} target="_blank" rel="noopener" className="flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] text-text-2 transition-colors duration-150 hover:bg-surface-2/60 hover:text-text">
-            <ArrowUpRight className="size-[17px] text-muted" strokeWidth={1.6} />
-            <span className="truncate">Application de stage actuelle</span>
-          </a>
-        </nav>
-        <div className="flex flex-col gap-0.5 border-t border-border pt-3">
-          <NavLink it={{ href: "/profil", label: "Profil et réglages", icon: User }} on={isActive("/profil")} />
-          <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] text-text-2 transition-colors duration-150 hover:bg-surface-2/60 hover:text-text"
-          >
-            {theme === "dark" ? <Sun className="size-[17px] text-muted" strokeWidth={1.6} /> : <Moon className="size-[17px] text-muted" strokeWidth={1.6} />}
-            Thème {theme === "dark" ? "clair" : "sombre"}
-          </button>
+    <div className="min-h-dvh">
+      <header className={cn("z-40 w-full", home ? "absolute top-0" : "sticky top-0 border-b border-border bg-bg/80 backdrop-blur-md")}>
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-4 sm:px-6 lg:px-10">
+          <Link href="/accueil" className="flex items-center gap-2.5">
+            <AtomMark className="size-[22px] text-accent" />
+            <span className="text-[15px] font-medium tracking-[-0.01em]">Mission Control</span>
+          </Link>
+          <nav className="ml-4 hidden items-center md:flex" aria-label="Espaces">
+            <TopLink href="/accueil" on={home}>
+              Accueil
+            </TopLink>
+            <TopLink href="/stage" on={space === "stage"}>
+              Recherche de stage
+            </TopLink>
+            <TopLink href="/" on={space === "ecoles"}>
+              Écoles d&apos;ingénieurs
+            </TopLink>
+          </nav>
+          <div className="ml-auto flex items-center gap-1">
+            <Link
+              href="/profil"
+              aria-label="Réglages"
+              aria-current={space === "reglages" ? "page" : undefined}
+              className={cn("flex size-9 items-center justify-center rounded-full transition-colors duration-150 hover:bg-surface-2", space === "reglages" ? "text-accent" : "text-text-2")}
+            >
+              <Settings2 className="size-[18px]" strokeWidth={1.6} />
+            </Link>
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={theme === "dark" ? "Passer au thème clair" : "Passer au thème sombre"}
+              className="flex size-9 items-center justify-center rounded-full text-text-2 transition-colors duration-150 hover:bg-surface-2"
+            >
+              {theme === "dark" ? <Sun className="size-[18px]" strokeWidth={1.6} /> : <Moon className="size-[18px]" strokeWidth={1.6} />}
+            </button>
+          </div>
         </div>
-      </aside>
+        {tabs && (
+          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-10">
+            <nav className="-mx-1 flex gap-1 overflow-x-auto pb-px [scrollbar-width:none]" aria-label="Sous-menu">
+              {tabs.map((t) => (
+                <TopLink key={t.href} href={t.href} on={tabOn(t.href)}>
+                  <span className="whitespace-nowrap">
+                    {t.label}
+                    {t.href === "/favoris" && hydrated && favCount ? <span className="mono ml-1.5 text-[12px] text-muted">{favCount}</span> : null}
+                  </span>
+                </TopLink>
+              ))}
+            </nav>
+          </div>
+        )}
+      </header>
 
-      <main className="min-w-0 flex-1 pb-24 lg:pb-0">
-        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 lg:hidden">
-          <AtomMark className="size-5 text-accent" />
-          <span className="text-[15px] font-medium">Mission Control</span>
-        </div>
-        {children}
-      </main>
+      <main className={cn("pb-24 md:pb-0", !home && "mx-auto max-w-[1320px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-10")}>{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navigation principale">
-        <div className="grid grid-cols-5">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Espaces">
+        <div className="grid grid-cols-4">
           {[
-            { href: "/accueil", label: "Accueil", icon: Gauge, on: path === "/accueil" },
-            { href: "/stage", label: "Stage", icon: Briefcase, on: path === "/stage" },
-            { href: "/", label: "Écoles", icon: Layers, on: SCHOOL_PATHS.includes(path) && path !== "/favoris" },
-            { href: "/favoris", label: "Favoris", icon: Heart, on: path === "/favoris" },
-            { href: "/profil", label: "Profil", icon: User, on: path === "/profil" },
+            { href: "/accueil", label: "Accueil", icon: House, on: home },
+            { href: "/stage", label: "Stage", icon: Briefcase, on: space === "stage" },
+            { href: "/", label: "Écoles", icon: GraduationCap, on: space === "ecoles" },
+            { href: "/profil", label: "Réglages", icon: Settings2, on: space === "reglages" },
           ].map((it) => (
-            <Link key={it.href} href={it.href} aria-current={it.on ? "page" : undefined} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11.5px]", it.on ? "text-text" : "text-muted")}>
+            <Link key={it.label} href={it.href} aria-current={it.on ? "page" : undefined} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11.5px]", it.on ? "text-text" : "text-muted")}>
               <it.icon className={cn("size-5", it.on && "text-accent")} strokeWidth={1.6} />
               {it.label}
             </Link>

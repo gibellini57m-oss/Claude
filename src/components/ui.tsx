@@ -15,6 +15,7 @@ export const buttonVariants = cva(
         secondary: "border border-border bg-surface-2 text-text hover:bg-[color-mix(in_oklab,var(--surface-2)_85%,var(--text))]",
         outline: "border border-border bg-transparent hover:bg-surface-2",
         ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
+        violet: "bg-violet text-violet-ink hover:bg-[color-mix(in_oklab,var(--violet)_88%,var(--text))]",
         danger: "border border-negative/40 bg-negative/10 text-negative hover:bg-negative/15",
       },
       size: {
@@ -130,10 +131,10 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-[28px] font-medium leading-tight sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <div className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-[36px] leading-[1.02] font-light tracking-[-0.03em] text-balance sm:text-[48px]">{title}</h1>
+        {subtitle && <p className="mt-3 max-w-[62ch] text-[15px] text-text-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

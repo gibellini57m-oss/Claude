@@ -59,7 +59,7 @@ export function SegmentBar({ segments, empty }: { segments: Segment[]; empty: st
   const total = segments.reduce((a, s) => a + s.value, 0);
   if (!total) return <p className="text-[13px] text-muted">{empty}</p>;
   return (
-    <div>
+    <div className="@container">
       <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={segments.filter((s) => s.value).map((s) => `${s.label} : ${s.value}`).join(", ")}>
         {segments
           .filter((s) => s.value)
@@ -67,7 +67,7 @@ export function SegmentBar({ segments, empty }: { segments: Segment[]; empty: st
             <span key={s.label} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(s.value / total) * 100}%`, background: s.color }} />
           ))}
       </div>
-      <ul className={cn("mt-3 grid grid-cols-2 gap-x-5 gap-y-1.5 text-[13px]", segments.length > 4 && "sm:grid-cols-4")}>
+      <ul className={cn("mt-3 grid grid-cols-2 gap-x-5 gap-y-1.5 text-[13px]", segments.length > 4 && "@lg:grid-cols-4")}>
         {segments.map((s) => (
           <li key={s.label} className={cn("flex items-center gap-2", !s.value && "opacity-45")}>
             <span className="size-2 shrink-0 rounded-full" style={{ background: s.color }} />
