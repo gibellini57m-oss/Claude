@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /** Panneau : surface principale, filet fin, rayon 16 px. */
 export function Panel({ className, ...p }: React.HTMLAttributes<HTMLElement>) {
-  return <section className={cn("rounded-2xl border border-border bg-surface", className)} {...p} />;
+  return <section data-card="" className={cn("rounded-2xl border border-border bg-surface", className)} {...p} />;
 }
 
 /** En-tête de panneau : titre + action optionnelle. */

@@ -118,7 +118,7 @@ export function MissionHome() {
               href={x.href}
               style={{ animationDelay: `-${x.d}s` }}
               className={cn(
-                "float-pill group flex h-14 shrink-0 items-center gap-3 rounded-full border border-[color-mix(in_oklab,var(--text)_14%,transparent)] bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] px-6 shadow-[inset_0_1px_0_rgb(255_255_255/.08),0_20px_40px_-20px_rgb(0_0_0/.6)] backdrop-blur-md transition-[border-color,background-color] duration-200 hover:border-[color-mix(in_oklab,var(--accent)_45%,transparent)] md:absolute md:h-16 md:px-7",
+                "float-pill glass glass-lens group relative flex h-14 shrink-0 items-center gap-3 rounded-full px-6 transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] md:absolute md:h-16 md:px-7",
                 x.pos,
               )}
             >
@@ -129,7 +129,7 @@ export function MissionHome() {
         </nav>
 
         <div className="pointer-events-none absolute right-4 bottom-6 hidden items-center gap-3 text-[12px] text-muted sm:flex sm:right-6 lg:right-10">
-          <span>Orbitale 3d<sub>z²</sub> en points, d&apos;après |ψ|²</span>
+          <span>Modèle d&apos;atome en points</span>
           <span className="h-3 w-px bg-border" />
           <span className="inline-flex items-center gap-1.5">
             Défiler <ArrowDown className="size-3.5" />

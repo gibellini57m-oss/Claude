@@ -70,7 +70,7 @@ export function ConfirmButton({
 }
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-2xl border border-border bg-surface", className)} {...props} />;
+  return <div data-card="" className={cn("rounded-2xl border border-border bg-surface", className)} {...props} />;
 }
 
 export function Badge({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {

@@ -1,5 +1,5 @@
 // Scène signature de Mission Control, en plein écran :
-// un atome fait de milliers de points lumineux (noyau, couches, orbitale 2p échantillonnée
+// un atome fait de milliers de points lumineux (nucléons, trois couches électroniques, électrons
 // depuis |ψ|²), dressé au-dessus d'une surface d'eau en points qui ondule et le reflète.
 // Chargée à part (atom.js) pour que la page s'affiche avant la 3D.
 import {
@@ -150,17 +150,38 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
   const atom = new Group();
   const A = { y: 2.6 };
 
-  // Noyau : boule dense de points, plus serrée au centre.
+  // Noyau : amas de nucléons (protons cyan, neutrons violets), chacun une petite boule de points.
   {
-    const p: number[] = [], s: number[] = [];
-    const n = 1400 * q;
-    for (let i = 0; i < n; i++) {
-      const r = 0.34 * Math.cbrt(rand()) * (0.75 + 0.25 * rand());
-      const u = rand() * 2 - 1, th = rand() * 6.2832, k = Math.sqrt(1 - u * u);
-      p.push(r * k * Math.cos(th), r * u, r * k * Math.sin(th));
-      s.push(0.6 + rand() * 0.9);
+    const p: number[] = [], s: number[] = [], m: number[] = [];
+    const N = 16, golden = Math.PI * (3 - Math.sqrt(5));
+    for (let k = 0; k < N; k++) {
+      // Répartition compacte : spirale de Fibonacci sur deux couches.
+      const inner = k < 4, idx = inner ? k : k - 4, cnt = inner ? 4 : N - 4, R0 = inner ? 0.14 : 0.36;
+      const y = 1 - (2 * (idx + 0.5)) / cnt, rr = Math.sqrt(1 - y * y), th = idx * golden + (inner ? 0.6 : 0);
+      const cx = Math.cos(th) * rr * R0, cy = y * R0, cz = Math.sin(th) * rr * R0;
+      const proton = k % 2 === 0;
+      for (let i = 0; i < 320 * q; i++) {
+        const r = 0.19 * Math.cbrt(rand()), u = rand() * 2 - 1, ph = rand() * 6.2832, kk = Math.sqrt(1 - u * u);
+        p.push(cx + r * kk * Math.cos(ph), cy + r * u, cz + r * kk * Math.sin(ph));
+        s.push(0.5 + rand() * 0.8);
+        m.push(proton ? 0 : 1);
+      }
     }
-    atom.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 40, P.light ? 0.4 : 0.5))));
+    atom.add(new Points(pointsGeometry(p, s, m), track(mat(P.accent, 44, P.light ? 0.7 : 0.85, 0, P.violet))));
+  }
+  // Halo léger autour du noyau.
+  {
+    const p: number[] = [], s: number[] = [], m: number[] = [];
+    for (let i = 0; i < 6000 * q; i++) {
+      let r = 0;
+      for (let j = 0; j < 3; j++) r -= Math.log(rand() + 1e-9);
+      r *= 0.38;
+      const u = rand() * 2 - 1, ph = rand() * 6.2832, kk = Math.sqrt(1 - u * u);
+      p.push(r * kk * Math.cos(ph), r * u, r * kk * Math.sin(ph));
+      s.push(0.25 + rand() * 0.5);
+      m.push(Math.min(1, r / 2.4));
+    }
+    atom.add(new Points(pointsGeometry(p, s, m), track(mat(P.accent, 40, P.light ? 0.3 : 0.32, 0, P.violet))));
   }
 
   // Couches électroniques : trois anneaux de poussière inclinés.
@@ -170,53 +191,33 @@ function mount(canvas: HTMLCanvasElement, opts: AtomOptions): () => void {
     { a: 2.7, b: 2.7, rot: [1.3, 0.2, 0.08] },
   ];
   const ringGroups = rings.map((rg) => {
-    const p: number[] = [], s: number[] = [];
-    const n = 900 * q;
+    const p: number[] = [], s: number[] = [], m: number[] = [];
+    const n = 9000 * q;
     for (let i = 0; i < n; i++) {
-      const t = rand() * 6.2832;
-      p.push(Math.cos(t) * rg.a + gauss() * 0.025, Math.sin(t) * rg.b + gauss() * 0.025, gauss() * 0.025);
-      s.push(0.35 + rand() * 0.5);
+      const t = rand() * 6.2832, w = i % 5 === 0 ? 0.09 : 0.03; // cœur fin + voile diffus
+      p.push(Math.cos(t) * rg.a + gauss() * w, Math.sin(t) * rg.b + gauss() * w, gauss() * w);
+      s.push(0.3 + rand() * 0.55);
+      m.push(0.5 + 0.5 * Math.sin(t * 2 + rg.rot[2] * 3));
     }
     const g = new Group();
     g.rotation.set(rg.rot[0], rg.rot[1], rg.rot[2]);
-    g.add(new Points(pointsGeometry(p, s), track(mat(P.ink, 40, P.light ? 0.3 : 0.35))));
+    g.add(new Points(pointsGeometry(p, s, m), track(mat(P.accent, 40, P.light ? 0.5 : 0.62, 0, P.violet))));
     atom.add(g);
     return g;
   });
 
-  // Orbitale 3d_z² : densité ∝ r⁴ e^{-2r/3} (3cos²θ − 1)², échantillonnée par rejet.
-  // Deux lobes verticaux et un anneau équatorial ; cyan au cœur, violet en périphérie.
-  {
-    const p: number[] = [], s: number[] = [], m: number[] = [];
-    const n = (P.light ? 30000 : 52000) * q;
-    while (s.length < n) {
-      let r = 0;
-      for (let j = 0; j < 7; j++) r -= Math.log(rand() + 1e-9); // Gamma(7) : r⁶ e^{-r}
-      const c = rand() * 2 - 1;
-      const w = (3 * c * c - 1) ** 2 / 4;
-      if (rand() > w) continue;
-      const k = Math.sqrt(1 - c * c), ph = rand() * 6.2832, sc = r * 0.235;
-      p.push(k * Math.cos(ph) * sc, c * sc, k * Math.sin(ph) * sc);
-      s.push(0.25 + rand() * 0.6);
-      m.push(Math.min(1, Math.max(0, (r - 4) / 8 + (rand() - 0.5) * 0.35)));
-    }
-    const g = new Points(pointsGeometry(p, s, m), track(mat(P.accent, 54, P.light ? 0.6 : 0.75, 0, P.violet)));
-    g.rotation.set(0.12, 0, -0.08);
-    atom.add(g);
-  }
-
   // Électrons : un point vif + une traînée, mis à jour à chaque image.
   const TR = 34;
-  const eGeo = pointsGeometry(new Array(rings.length * TR * 3).fill(0), Array.from({ length: rings.length * TR }, (_, i) => ((TR - (i % TR)) / TR) ** 1.4 * 2.2));
+  const eGeo = pointsGeometry(new Array(rings.length * TR * 3).fill(0), Array.from({ length: rings.length * TR }, (_, i) => ((TR - (i % TR)) / TR) ** 1.4 * 2.2), Array.from({ length: rings.length * TR }, (_, i) => Math.min(1, (i % TR) / 6)));
   const ePos = eGeo.attributes.position as BufferAttribute;
-  const electrons = new Points(eGeo, track(mat(P.accent, 60, 1)));
+  const electrons = new Points(eGeo, track(mat(P.light ? P.accent : P.ink, 70, 1, 0, P.accent)));
   atom.add(electrons);
 
   atom.position.y = A.y;
   scene.add(atom);
 
   // Colonne de particules : du lobe inférieur jusqu'à l'eau, d'où partent les ondes.
-  const colTop = A.y - 1.9;
+  const colTop = A.y - 1.2;
   {
     const p: number[] = [], s: number[] = [], m: number[] = [];
     for (let i = 0; i < 5000 * q; i++) {

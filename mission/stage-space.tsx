@@ -196,7 +196,7 @@ export function StageBoard() {
                   setDragId(null);
                   setOver(null);
                 }}
-                className={cn("min-h-40 rounded-xl border border-transparent p-2 transition-colors duration-150", over === s ? "border-violet/50 bg-violet/5" : "bg-surface-2/40")}
+                className={cn("glass relative min-h-40 rounded-2xl p-2 transition-[box-shadow] duration-150", over === s && "ring-2 ring-violet/50")}
               >
                 <div className="flex items-center gap-2 px-1.5 pt-1 pb-2.5 text-[13px] text-text-2">
                   <span className="size-2 rounded-full" style={{ background: STAGE_COLOR[s] }} />
@@ -225,7 +225,7 @@ export function StageBoard() {
                         onClick={() => open(c.id)}
                         onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && open(c.id)}
                         className={cn(
-                          "cursor-pointer rounded-lg border border-border bg-surface p-3 transition-[border-color,opacity] duration-150 hover:border-text-2/40 focus-visible:ring-2 focus-visible:ring-violet/50 focus-visible:outline-none",
+                          "glass relative cursor-pointer rounded-xl p-3 transition-[transform,opacity] duration-150 ease-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-violet/50 focus-visible:outline-none",
                           dragId === c.id && "opacity-40",
                         )}
                       >
@@ -318,10 +318,10 @@ function StageSheet({ id, items, onClose }: { id: string; items: StageItem[]; on
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
       aria-labelledby="sheet-title"
-      className="m-0 ml-auto h-dvh max-h-none w-[min(540px,100%)] max-w-none bg-bg p-0 text-text backdrop:bg-black/50 backdrop:backdrop-blur-[2px] open:animate-[sheet-in_.24s_cubic-bezier(.2,.8,.2,1)]"
+      className="glass-sheet m-0 ml-auto h-dvh max-h-none w-[min(540px,100%)] max-w-none p-0 text-text backdrop:bg-black/50 backdrop:backdrop-blur-[2px] open:animate-[sheet-in_.24s_cubic-bezier(.2,.8,.2,1)]"
     >
       <style>{`@keyframes sheet-in{from{transform:translateX(32px);opacity:0}}@media (prefers-reduced-motion:reduce){dialog{animation:none!important}}`}</style>
-      <div className="sticky top-0 z-10 flex items-start gap-3 border-b border-border bg-bg/90 px-6 py-5 backdrop-blur">
+      <div className="sticky top-0 z-10 flex items-start gap-3 border-b border-border px-6 py-5">
         <div className="min-w-0 flex-1">
           <p className="mono text-[12px] text-violet">{c ? c.statut : "Nouvelle piste"}</p>
           <h2 id="sheet-title" className="mt-1 text-[26px] leading-tight font-light tracking-[-0.02em]">
