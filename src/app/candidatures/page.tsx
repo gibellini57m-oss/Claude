@@ -64,7 +64,7 @@ function ApplicationsInner() {
   if (!apps.length)
     return (
       <div>
-        <PageHeader title="Candidatures" />
+        <PageHeader kicker="Écoles d'ingénieurs · suivi" title="Candidatures" />
         <EmptyState icon={<CalendarCheck className="size-6" />} title="Aucune candidature suivie">
           Chaque école aimée apparaît ici automatiquement. Commencez par <Link href="/" className="text-accent underline">découvrir des écoles</Link>.
         </EmptyState>
@@ -74,6 +74,7 @@ function ApplicationsInner() {
   return (
     <div>
       <PageHeader
+        kicker="Écoles d'ingénieurs · suivi"
         title="Candidatures"
         subtitle="Suivi des dossiers, checklists et échéances — rentrée 2027"
         actions={

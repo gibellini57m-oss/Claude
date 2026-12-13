@@ -70,6 +70,7 @@ function ComparatorPage() {
   return (
     <div>
       <PageHeader
+        kicker="Écoles d'ingénieurs · comparaison"
         title="Comparateur"
         subtitle="Sélectionnez de 2 à 4 écoles. Les lignes qui diffèrent sont mises en évidence ; les données inconnues restent « À vérifier »."
         actions={selected.length > 0 && <Button variant="ghost" onClick={clear}>Vider</Button>}

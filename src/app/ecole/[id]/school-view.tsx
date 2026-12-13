@@ -80,7 +80,7 @@ export function SchoolView({ id }: { id: string }) {
               <StatusBadge status={schoolReliability(school)} />
               {school.parentInstitution && <Badge>{school.parentInstitution}</Badge>}
             </div>
-            <h1 className="text-balance text-2xl font-medium sm:text-3xl">{school.name}</h1>
+            <h1 className="text-[30px] leading-[1.05] font-light tracking-[-0.025em] text-balance sm:text-[42px]">{school.name}</h1>
             <p className="mt-1 text-sm text-muted">
               {school.city} · {school.region} · {school.country} · fiche revue le {formatDate(school.lastReviewed)}
             </p>

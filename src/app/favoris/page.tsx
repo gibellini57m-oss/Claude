@@ -40,6 +40,7 @@ function FavoritesPage() {
   return (
     <div>
       <PageHeader
+        kicker="Écoles d'ingénieurs · sélection"
         title="Mes favoris"
         subtitle={`${apps.length} école${apps.length > 1 ? "s" : ""} retenue${apps.length > 1 ? "s" : ""} · modifiez le statut sans perdre vos informations`}
         actions={

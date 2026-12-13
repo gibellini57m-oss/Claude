@@ -46,7 +46,7 @@ function ProfilePage() {
 
   return (
     <div>
-      <PageHeader title="Profil & paramètres" subtitle="Vos informations personnalisent le score de compatibilité. Tout est sauvegardé automatiquement." />
+      <PageHeader kicker="Écoles d'ingénieurs · réglages" title="Profil & paramètres" subtitle="Vos informations personnalisent le score de compatibilité. Tout est sauvegardé automatiquement." />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5">

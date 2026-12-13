@@ -122,19 +122,22 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
 }
 
 export function PageHeader({
+  kicker,
   title,
   subtitle,
   actions,
 }: {
+  kicker?: string;
   title: string;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-10 flex flex-col gap-5 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-[36px] leading-[1.02] font-light tracking-[-0.03em] text-balance sm:text-[48px]">{title}</h1>
-        {subtitle && <p className="mt-3 max-w-[62ch] text-[15px] text-text-2">{subtitle}</p>}
+        {kicker && <p className="mb-3 font-mono text-[12px] text-accent">{kicker}</p>}
+        <h1 className="text-[36px] leading-[1.02] font-light tracking-[-0.03em] text-balance sm:text-[52px]">{title}</h1>
+        {subtitle && <p className="mt-4 max-w-[62ch] text-[15px] leading-relaxed text-text-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

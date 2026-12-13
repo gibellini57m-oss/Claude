@@ -33,9 +33,12 @@ function DiscoverPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-baseline justify-between gap-3 lg:mb-6">
-        <h1 className="text-[28px] font-medium leading-tight sm:text-3xl">Découvrir</h1>
-        <p className="tabular font-mono text-xs text-muted">
+      <div className="mb-6 flex items-end justify-between gap-3 border-b border-border pb-6 lg:mb-8">
+        <div>
+          <p className="mb-3 font-mono text-[12px] text-accent">Écoles d&apos;ingénieurs · découverte</p>
+          <h1 className="text-[36px] leading-[1.02] font-light tracking-[-0.03em] sm:text-[52px]">Découvrir</h1>
+        </div>
+        <p className="tabular pb-1.5 font-mono text-xs text-muted">
           {queue.length} à découvrir · {seen} traitée{seen > 1 ? "s" : ""}
         </p>
       </div>

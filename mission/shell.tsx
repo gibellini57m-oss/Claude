@@ -126,8 +126,8 @@ export function MissionShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      {!home && <div aria-hidden className="mission-backdrop pointer-events-none fixed inset-0 -z-10" />}
-      <main className={cn("pb-24 md:pb-0", !home && "mx-auto max-w-[1320px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-10")}>{children}</main>
+      {!home && <div aria-hidden className="mission-backdrop pointer-events-none fixed inset-0 z-0" />}
+      <main className={cn("relative z-[1] pb-24 md:pb-0", !home && "mx-auto max-w-[1320px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-10")}>{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Espaces">
         <div className="grid grid-cols-4">

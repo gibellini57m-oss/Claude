@@ -121,7 +121,7 @@ function ExplorerPage() {
 
   return (
     <div>
-      <PageHeader title="Explorer" subtitle={`${results.length} école${results.length > 1 ? "s" : ""} sur ${schools.length} dans le catalogue`} />
+      <PageHeader kicker="Écoles d'ingénieurs · catalogue" title="Explorer" subtitle={`${results.length} école${results.length > 1 ? "s" : ""} sur ${schools.length} dans le catalogue`} />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
