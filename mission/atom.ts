@@ -63,9 +63,9 @@ void main() {
     vec4 cp = projectionMatrix * mv;
     vec2 d = (cp.xy / cp.w - uMouse) * vec2(uAspect, 1.0);
     float r2 = dot(d, d);
-    push = uRepel * exp(-r2 / 0.007);
+    push = uRepel * exp(-r2 / 0.0015);
     vec2 dir = d / (sqrt(r2) + 1e-4);
-    mv.xy += vec2(dir.x / uAspect, dir.y) * push * 0.075 * (-mv.z) / projectionMatrix[1][1];
+    mv.xy += vec2(dir.x / uAspect, dir.y) * push * 0.035 * (-mv.z) / projectionMatrix[1][1];
   }
   gl_Position = projectionMatrix * mv;
   gl_PointSize = uSize * aScale * uPR / -mv.z * (1.0 + push * 0.35);
