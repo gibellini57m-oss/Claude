@@ -6,7 +6,7 @@ export interface Route {
   search: string;
 }
 
-const PAGES = new Set(["explorer", "favoris", "candidatures", "comparateur", "profil"]);
+const PAGES = new Set(["explorer", "annuaire", "favoris", "candidatures", "comparateur", "profil"]);
 
 // Version Mission Control (build mission) : accueil et espace stage en plus.
 declare const __MISSION__: boolean | undefined;

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import CandidaturesPage from "@/app/candidatures/page";
 import ComparateurPage from "@/app/comparateur/page";
 import { SchoolView } from "@/app/ecole/[id]/school-view";
+import AnnuairePage from "@/app/annuaire/page";
 import ExplorerPage from "@/app/explorer/page";
 import FavorisPage from "@/app/favoris/page";
 import DiscoverPage from "@/app/page";
@@ -27,7 +28,7 @@ function Page() {
       </Hydrated>
     );
   const C =
-    { "/explorer": ExplorerPage, "/favoris": FavorisPage, "/candidatures": CandidaturesPage, "/comparateur": ComparateurPage, "/profil": ProfilPage }[path] ?? DiscoverPage;
+    { "/explorer": ExplorerPage, "/annuaire": AnnuairePage, "/favoris": FavorisPage, "/candidatures": CandidaturesPage, "/comparateur": ComparateurPage, "/profil": ProfilPage }[path] ?? DiscoverPage;
   return <C key={key} />;
 }
 

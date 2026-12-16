@@ -19,6 +19,7 @@ const STAGE_TABS = [
 const SCHOOL_TABS = [
   { href: "/", label: "Découvrir" },
   { href: "/explorer", label: "Explorer" },
+  { href: "/annuaire", label: "Annuaire" },
   { href: "/favoris", label: "Favoris" },
   { href: "/candidatures", label: "Candidatures" },
   { href: "/comparateur", label: "Comparateur" },
